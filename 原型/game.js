@@ -18,10 +18,10 @@ const CFG = {
     { name: '第一街区', mobs: [['chaser', 3]] },
     { name: '第二街区', mobs: [['chaser', 3], ['shooter', 2]] },
     { name: '共鸣祭坛', altar: true },
-    { name: '第三街区', mobs: [['shooter', 2], ['mage', 1]] },
+    { name: '第三街区', mobs: [['shooter', 2], ['assassin', 1]] },
     { name: '精英街区', elite: true },
     { name: '宝箱房', treasure: true },
-    { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['shooter', 2]] },
+    { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['tank', 1], ['shooter', 1]] },
     { name: '商店', shop: true },
     { name: '集结区', staging: true },
     { name: '投影之间', boss: true },
@@ -33,6 +33,9 @@ const CFG = {
                fireCd: 1.7, bulletSpeed: 260, keep: [260, 380] },
     mage:    { r: 13, hp: 60, speed: 60,  dmg: 8,  color: '#9b5be0', name: '术士',
                spawnCd: 3.2, maxAdds: 3, keepDist: 430 },
+    tank:    { r: 18, hp: 130, speed: 58, dmg: 14, color: '#8a7a5a', name: '重装' },
+    assassin:{ r: 11, hp: 38,  speed: 170, dmg: 12, color: '#d05be0', name: '杀手',
+               dashCd: 2.6 },
     add:     { r: 7,  hp: 12, speed: 175, dmg: 5,  color: '#c77be8', name: '使魔' },
   },
   refreshCost: 20,        // 祭坛刷新消耗能量
@@ -1275,7 +1278,7 @@ class Game {
       this.enemies.push(el);
     }
     const n = Math.min(12, Math.round(ec.waveMobBase + (w - 1) * ec.waveMobStep));
-    const types = ['chaser', 'shooter', 'mage'];
+    const types = ['chaser', 'shooter', 'mage', 'assassin', 'tank'];
     for (let i = 0; i < n; i++) {
       const type = types[Math.floor(Math.random() * types.length)];
       let x, y;
@@ -1299,6 +1302,7 @@ class Game {
       dmg: ec.dmg, color: ec.color, name: ec.name,
       fireT: rand(0.6, 1.6), spawnT: rand(1, 2.5), contactCd: 0,
       adds: 0, vx: 0, vy: 0, hurtT: 0, burnT: 0, burnDps: 0, slowT: 0, slowF: 0, poisonT: 0, poisonDps: 0,
+      dashT: 0, dashCd: 1.5, dx: 0, dy: 0,
     };
     this.applyRoomFx(e);
     return e;
@@ -1702,8 +1706,24 @@ class Game {
       const nx = (p.x - e.x) / d, ny = (p.y - e.y) / d;
       let vx = 0, vy = 0;
 
-      if (e.type === 'chaser' || e.type === 'add' || e.type === 'elite') {
+      if (e.type === 'chaser' || e.type === 'add' || e.type === 'elite' || e.type === 'tank') {
         vx = nx * e.speed; vy = ny * e.speed;
+      } else if (e.type === 'assassin') {
+        if (e.dashT > 0) {
+          e.dashT -= dt;
+          vx = e.dx * 520; vy = e.dy * 520;
+        } else {
+          e.dashCd = Math.max(0, (e.dashCd === undefined ? 2 : e.dashCd) - dt);
+          const want = 190;
+          if (d > want + 30) { vx = nx * e.speed; vy = ny * e.speed; }
+          else if (d < want - 30) { vx = -nx * e.speed * 0.7; vy = -ny * e.speed * 0.7; }
+          else { vx = -ny * e.speed * 0.8; vy = nx * e.speed * 0.8; }
+          if (e.dashCd <= 0 && d < 420 && d > 90) {
+            e.dashCd = CFG.enemies.assassin.dashCd;
+            e.dashT = 0.22;
+            e.dx = nx; e.dy = ny;
+          }
+        }
       } else if (e.type === 'boss') {
         if (e.dashT > 0) {
           e.dashT -= dt;

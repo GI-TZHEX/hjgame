@@ -506,6 +506,14 @@ if (g.state !== 'choice') { console.error('FAIL: pre-boss extract missing state=
 g.chooseContinue();
 console.log('EXTRACTGATE_OK');
 g.endless = false;
+
+// 新敌种：重装（坦克追击）与杀手（突进）
+g.reset();
+g.enemies = [g.makeEnemy('tank', 400, 340, null), g.makeEnemy('assassin', 520, 340, null)];
+for (let i = 0; i < 120; i++) g.updateEnemies(0.016);
+if (g.enemies.length !== 2) { console.error('FAIL: new enemies'); process.exit(1); }
+if (g.enemies[0].x >= 400) { console.error('FAIL: tank chase'); process.exit(1); }
+console.log('ENEMY2_OK tankX=' + g.enemies[0].x.toFixed(0));
 g.touch.aiming = false;
 g.touch.moveVec = { x: 0, y: 0 };
 g.touchActive = false;

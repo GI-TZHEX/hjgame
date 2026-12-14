@@ -1,0 +1,14 @@
+# 生成的发布包（每日简报自动重打包，不入库）
+发布/*.zip
+
+# 临时登录二维码
+发布/feishu_login_qr.png
+
+# macOS / Windows 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node
+node_modules/
+npm-debug.log*

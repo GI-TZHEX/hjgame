@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+  <defs>
+    <style>
+      .t { fill:#EDEAF4; }
+      .sub { fill:#9A96C0; }
+      .note { fill:#C9C4E0; font-size:13px; }
+      .lb { stroke:#6B6B8A; stroke-dasharray:3 3; fill:none; }
+      .skin { fill:#F6E3CE; }
+      .hair { fill:#E9E6F2; }
+      .hairsh { fill:#D8D3E8; }
+      .cape { fill:#2B2757; }
+      .dress { fill:#34306B; }
+      .dress2 { fill:#4A4488; }
+      .gold { fill:#EAC76F; }
+      .cyan { fill:#6FE8E0; }
+      .dark { fill:#2B2757; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="760" fill="#0E1020"/>
+  <text x="40" y="44" class="t" font-size="22" font-weight="bold">苏萤「萤」· 三视图设定样张 v0.1（方向稿 · 非最终美术）</text>
+
+  <!-- ================= 正面 ================= -->
+  <rect x="40" y="60" width="360" height="590" rx="14" fill="#14162C" stroke="#3A3A5C"/>
+  <text x="60" y="90" class="sub" font-size="16">正面</text>
+  <g transform="translate(0,0)">
+    <ellipse cx="220" cy="638" rx="80" ry="9" fill="#232A4A"/>
+    <!-- 萤杖 -->
+    <line x1="288" y1="560" x2="288" y2="92" stroke="#EAC76F" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="288" cy="80" r="13" class="cyan"/>
+    <circle cx="288" cy="80" r="20" fill="#6FE8E0" opacity="0.25"/>
+    <!-- 斗篷 -->
+    <path d="M168,225 C150,300 150,380 160,420 L280,420 C290,380 290,300 272,225 Z" class="cape"/>
+    <path d="M168,225 C176,214 264,214 272,225 L272,234 C262,224 178,224 168,234 Z" class="gold"/>
+    <!-- 双腿 -->
+    <rect x="196" y="430" width="17" height="182" rx="8" class="skin"/>
+    <rect x="227" y="430" width="17" height="182" rx="8" class="skin"/>
+    <!-- 裙装 -->
+    <path d="M192,340 L248,340 L262,432 L178,432 Z" class="dress"/>
+    <path d="M178,422 L262,422 L263,432 L177,432 Z" class="dress2"/>
+    <rect x="190" y="336" width="60" height="8" rx="3" class="gold"/>
+    <!-- 上身 -->
+    <rect x="200" y="250" width="40" height="92" rx="14" class="dress"/>
+    <path d="M204,258 L236,258 L238,266 L202,266 Z" class="cyan" opacity="0.9"/>
+    <!-- 脖子/头 -->
+    <rect x="213" y="212" width="14" height="40" rx="6" class="skin"/>
+    <path d="M187,150 C185,108 205,96 220,96 C235,96 255,108 253,150 C252,175 250,195 248,210 L243,216 L197,216 L192,210 C190,195 188,175 187,150 Z" class="hair"/>
+    <ellipse cx="220" cy="152" rx="32" ry="35" class="skin"/>
+    <path d="M190,150 Q197,120 209,132 Q218,112 230,132 Q242,120 250,150 L250,158 L190,158 Z" class="hair"/>
+    <path d="M192,204 Q185,232 193,254 Q197,238 200,218 Z" class="hair"/>
+    <path d="M248,204 Q255,232 247,254 Q243,238 240,218 Z" class="hair"/>
+    <circle cx="206" cy="158" r="3.5" class="dark"/>
+    <circle cx="234" cy="158" r="3.5" class="dark"/>
+    <path d="M216,176 Q220,179 224,176" stroke="#C79B8A" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="200" cy="172" rx="4" ry="2" fill="#F2A0A0" opacity="0.35"/>
+    <ellipse cx="240" cy="172" rx="4" ry="2" fill="#F2A0A0" opacity="0.35"/>
+    <circle cx="246" cy="124" r="4" class="cyan"/>
+    <path d="M198,100 Q212,92 226,100" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.45" stroke-linecap="round"/>
+    <!-- 手臂 -->
+    <path d="M246,262 Q268,272 284,300" stroke="#F6E3CE" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="286" cy="302" r="6" class="skin"/>
+    <path d="M194,262 Q182,290 186,330" stroke="#F6E3CE" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="186" cy="334" r="6" class="skin"/>
+    <!-- 符纸 -->
+    <rect x="120" y="320" width="26" height="44" rx="3" fill="#F2EDE0" transform="rotate(-12 133 342)"/>
+    <rect x="126" y="332" width="14" height="3" fill="#D05353" transform="rotate(-12 133 342)"/>
+    <circle cx="133" cy="346" r="3" fill="#D05353" transform="rotate(-12 133 342)"/>
+    <rect x="316" y="366" width="26" height="44" rx="3" fill="#F2EDE0" transform="rotate(10 329 388)"/>
+    <rect x="322" y="378" width="14" height="3" fill="#D05353" transform="rotate(10 329 388)"/>
+    <circle cx="329" cy="392" r="3" fill="#D05353" transform="rotate(10 329 388)"/>
+    <!-- 脚与光纹 -->
+    <ellipse cx="197" cy="626" rx="15" ry="8" class="skin"/>
+    <ellipse cx="243" cy="626" rx="15" ry="8" class="skin"/>
+    <rect x="194" y="582" width="18" height="4" rx="2" class="cyan" opacity="0.85"/>
+    <rect x="225" y="582" width="18" height="4" rx="2" class="cyan" opacity="0.85"/>
+    <circle cx="201" cy="584" r="1.6" class="cyan"/>
+    <circle cx="232" cy="584" r="1.6" class="cyan"/>
+    <!-- 标注 -->
+    <path class="lb" d="M296,92 L330,96"/><text x="332" y="100" class="note">萤杖</text>
+    <path class="lb" d="M146,320 L120,300"/><text x="76" y="296" class="note">符纸</text>
+    <path class="lb" d="M243,586 L276,556"/><text x="278" y="560" class="note">脚踝光纹</text>
+    <path class="lb" d="M280,360 L316,352"/><text x="318" y="356" class="note">斗篷</text>
+  </g>
+
+  <!-- ================= 侧面 ================= -->
+  <rect x="440" y="60" width="360" height="590" rx="14" fill="#14162C" stroke="#3A3A5C"/>
+  <text x="460" y="90" class="sub" font-size="16">侧面</text>
+  <g>
+    <ellipse cx="620" cy="638" rx="80" ry="9" fill="#232A4A"/>
+    <line x1="572" y1="560" x2="572" y2="86" stroke="#EAC76F" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="572" cy="74" r="12" class="cyan"/>
+    <circle cx="572" cy="74" r="18" fill="#6FE8E0" opacity="0.25"/>
+    <!-- 斗篷 -->
+    <path d="M604,212 C584,240 574,300 576,360 L600,422 L642,422 C648,340 648,260 634,212 Z" class="cape"/>
+    <!-- 躯干 -->
+    <path d="M600,214 C596,240 596,262 600,278 L630,278 C636,260 636,240 630,214 Z" class="dress"/>
+    <!-- 裙 -->
+    <path d="M600,302 L628,302 L642,422 L590,422 Z" class="dress"/>
+    <path d="M590,414 L642,414 L643,422 L589,422 Z" class="dress2"/>
+    <!-- 脖子头 -->
+    <path d="M594,112 C606,104 622,106 630,114 C638,122 640,134 637,146 C635,156 629,164 620,168 C614,171 610,176 608,182 L604,194 L596,180 C592,168 590,160 592,150 Q588,140 594,124 Z" class="skin"/>
+    <path d="M630,110 C644,116 650,132 646,148 C643,160 634,168 624,172 C632,158 634,142 630,128 C628,120 628,114 630,110 Z" class="hair"/>
+    <path d="M624,170 C616,190 612,204 616,216 C620,212 626,204 632,196 C628,208 630,216 636,220 C640,206 638,186 630,170 Z" class="hair"/>
+    <path d="M594,116 C600,106 614,104 622,110" stroke="#FFFFFF" stroke-width="1.8" fill="none" opacity="0.45" stroke-linecap="round"/>
+    <circle cx="604" cy="140" r="2.5" class="dark"/>
+    <circle cx="612" cy="188" r="4" class="cyan"/>
+    <rect x="594" y="180" width="18" height="36" rx="6" class="skin"/>
+    <!-- 手臂与手 -->
+    <path d="M602,242 Q586,260 588,292" stroke="#F6E3CE" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <circle cx="588" cy="296" r="5.5" class="skin"/>
+    <!-- 腿脚 -->
+    <path d="M604,422 L614,422 L620,560 L612,600 L600,600 L596,560 Z" class="skin"/>
+    <path d="M600,600 L596,632 L628,632 L624,606 Z" class="skin"/>
+    <rect x="598" y="586" width="17" height="4" rx="2" class="cyan" opacity="0.85"/>
+    <circle cx="606" cy="588" r="1.6" class="cyan"/>
+    <path class="lb" d="M580,86 L548,100"/><text x="500" y="104" class="note">萤灯</text>
+  </g>
+
+  <!-- ================= 背面 ================= -->
+  <rect x="840" y="60" width="360" height="590" rx="14" fill="#14162C" stroke="#3A3A5C"/>
+  <text x="860" y="90" class="sub" font-size="16">背面</text>
+  <g>
+    <ellipse cx="1020" cy="638" rx="80" ry="9" fill="#232A4A"/>
+    <line x1="1080" y1="560" x2="1080" y2="90" stroke="#EAC76F" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="1080" cy="78" r="12" class="cyan"/>
+    <circle cx="1080" cy="78" r="18" fill="#6FE8E0" opacity="0.25"/>
+    <!-- 后脑 -->
+    <path d="M988,120 C988,94 1052,94 1052,120 C1054,150 1052,180 1048,200 L1036,214 L1004,214 L992,200 C988,180 986,150 988,120 Z" class="hair"/>
+    <path d="M992,190 C1000,214 1040,214 1048,190 C1042,200 1030,206 1020,206 C1010,206 998,200 992,190 Z" class="hairsh"/>
+    <path d="M1000,108 Q1014,98 1030,108" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.5" stroke-linecap="round"/>
+    <circle cx="1048" cy="128" r="4" class="cyan"/>
+    <rect x="1006" y="212" width="28" height="28" rx="8" class="skin"/>
+    <!-- 斗篷背 -->
+    <path d="M996,240 C968,300 962,380 968,430 L1072,430 C1078,380 1072,300 1044,240 Z" class="cape"/>
+    <path d="M994,236 C1006,252 1034,252 1046,236 L1044,244 C1032,260 1008,260 996,244 Z" class="gold"/>
+    <path d="M968,424 C1000,436 1040,436 1072,424" stroke="#6FE8E0" stroke-width="3" fill="none" opacity="0.8" stroke-linecap="round"/>
+    <line x1="1020" y1="246" x2="1020" y2="426" stroke="#242050" stroke-width="2"/>
+    <!-- 腿脚（背） -->
+    <rect x="1002" y="432" width="16" height="180" rx="8" class="skin"/>
+    <rect x="1042" y="432" width="16" height="180" rx="8" class="skin"/>
+    <ellipse cx="1010" cy="626" rx="14" ry="7" class="skin"/>
+    <ellipse cx="1050" cy="626" rx="14" ry="7" class="skin"/>
+    <rect x="1000" y="584" width="20" height="4" rx="2" class="cyan" opacity="0.85"/>
+    <rect x="1040" y="584" width="20" height="4" rx="2" class="cyan" opacity="0.85"/>
+    <path class="lb" d="M1084,96 L1108,120"/><text x="1110" y="124" class="note">萤灯</text>
+  </g>
+
+  <text x="40" y="706" class="sub" font-size="12.5">配色示意：皮肤 #F6E3CE · 头发 #E9E6F2 · 斗篷 #2B2757 · 裙装 #34306B · 金色饰边 #EAC76F · 荧光青 #6FE8E0</text>
+  <text x="1100" y="706" class="sub" font-size="12">方向样张 · 非最终美术</text>
+</svg>

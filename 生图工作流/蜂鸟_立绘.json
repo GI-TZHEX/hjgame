@@ -1,0 +1,50 @@
+{
+  "prompt": {
+    "4": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": { "ckpt_name": "NoobAI-XL-v1.1.safetensors" }
+    },
+    "5": {
+      "class_type": "EmptyLatentImage",
+      "inputs": { "batch_size": 1, "height": 1536, "width": 1024 }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": ["4", 1],
+        "text": "masterpiece, best quality, newest, absurdres, highres, very awa, 1girl, solo, full body, 26 years old, tall, mature female, high ponytail, long black hair with cyan gradient tips, heterochromia, left mechanical eye with red glowing pupil, right ice-blue eye, cold expression, high-collar sleeveless black tactical bodysuit, backless, side waist cutouts, glowing mechanical spine implant on back, asymmetrical cropped tactical jacket draped over shoulders, black tactical miniskirt with side slit, torn fishnet stockings on one leg, mechanical prosthetic leg with glowing cyan tubes and exposed metal joints on other leg, high-heeled combat boots, single small shoulder armor, choker with glowing ring, tactical belt with pouches, hip holster, arm blade prosthetic on forearm, holding a kinetic pistol, cyan data particles, neon cyberpunk city at night background, cool blue rim light, dramatic lighting, detailed eyes, detailed face"
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": ["4", 1],
+        "text": "worst quality, low quality, bad quality, displeasing, very displeasing, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, blurry, jpeg artifacts, signature, watermark, text, english text, logo"
+      }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "cfg": 6.0,
+        "denoise": 1.0,
+        "latent_image": ["5", 0],
+        "model": ["4", 0],
+        "negative": ["7", 0],
+        "positive": ["6", 0],
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "seed": 20261206,
+        "steps": 28
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": { "samples": ["3", 0], "vae": ["4", 2] }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": { "filename_prefix": "fengniao_liti", "images": ["8", 0] }
+    }
+  },
+  "client_id": "dsh-gen"
+}

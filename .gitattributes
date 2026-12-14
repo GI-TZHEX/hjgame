@@ -1,0 +1,8 @@
+# 统一文本换行符，避免 Windows/Mac 之间产生无意义的整批 diff
+* text=auto
+
+# 二进制文件不转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary

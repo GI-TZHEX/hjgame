@@ -1,0 +1,378 @@
+'use strict';
+const fs = require('fs');
+const vm = require('vm');
+const code = fs.readFileSync('E:/projects/games/原型/game.js', 'utf8');
+const noop = () => {};
+function makeCtx() {
+  const grad = { addColorStop: noop };
+  const strict = (...names) => {
+    const fn = (...a) => {
+      if (a.some(v => typeof v === 'number' && Number.isNaN(v))) {
+        throw new Error('NaN passed to strict ctx method: ' + fn._name);
+      }
+    };
+    return fn;
+  };
+  const strictMap = {};
+  for (const n of ['ellipse', 'arc', 'fillRect', 'strokeRect', 'clearRect', 'moveTo', 'lineTo', 'translate', 'rotate', 'scale', 'setTransform', 'fillText', 'arcTo', 'rect']) {
+    strictMap[n] = strict(n);
+    strictMap[n]._name = n;
+  }
+  return new Proxy({ canvas: {} }, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (strictMap[k]) return strictMap[k];
+      if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => grad;
+      if (k === 'measureText') return () => ({ width: 10 });
+      return noop;
+    },
+    set(t, k, v) { t[k] = v; return true; },
+  });
+}
+const els = {
+  game: { style: {}, getContext: () => makeCtx(), addEventListener: noop, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) },
+  wrap: { style: {} },
+  startBtn: { addEventListener: noop },
+  hpfill: { style: {} },
+  hptext: { textContent: '' },
+  info: { textContent: '' },
+  overlay: { style: {}, querySelector: () => ({ textContent: '' }) },
+  hint: { textContent: '' },
+  energy: { textContent: '' },
+  loadout: { textContent: '' },
+  altarPanel: { style: {}, querySelectorAll: () => [], addEventListener: noop, querySelector: () => ({ textContent: '' }) },
+  refreshBtn: { addEventListener: noop },
+  leaveBtn: { addEventListener: noop },
+  talentBtn: { addEventListener: noop, style: {} },
+  talentClose: { addEventListener: noop },
+  talentPanel: { style: {}, querySelectorAll: () => [], addEventListener: noop, querySelector: () => ({ textContent: '' }) },
+  xp: { textContent: '' },
+  menuBtn: { addEventListener: noop, style: {} },
+  modeNormal: { addEventListener: noop, style: {} },
+  modeEndless: { addEventListener: noop, style: {} },
+  resumeBtn: { addEventListener: noop },
+  pauseMenuBtn: { addEventListener: noop },
+  pausePanel: { style: {} },
+  levelPanel: { style: {}, querySelectorAll: () => [], addEventListener: noop, querySelector: () => ({ textContent: '' }) },
+  cEnergy: { addEventListener: noop },
+  cConverge: { addEventListener: noop },
+  cAltar: { addEventListener: noop },
+  cStability: { addEventListener: noop },
+  cLevel: { addEventListener: noop },
+  consolePanel: { style: {} },
+  extractPanel: { style: {} },
+  continueBtn: { addEventListener: noop },
+  extractBtn: { addEventListener: noop },
+  touchUI: { style: {} },
+  btnDash: { addEventListener: noop },
+  btnSwap: { addEventListener: noop },
+  btnInteract: { addEventListener: noop },
+  btnPause: { addEventListener: noop },
+};
+let rafCb = null;
+let domReady = null;
+const windowObj = {
+  innerWidth: 1280, innerHeight: 720, __game: null,
+  addEventListener: (ev, fn) => { if (ev === 'DOMContentLoaded') domReady = fn; },
+};
+const lsStore = {};
+const sandbox = {
+  console, Math, JSON,
+  performance: { now: () => 0 },
+  requestAnimationFrame: (cb) => { rafCb = cb; },
+  document: { getElementById: (id) => els[id] || null, addEventListener: noop },
+  window: windowObj,
+  localStorage: { getItem: (k) => (k in lsStore ? lsStore[k] : null), setItem: (k, v) => { lsStore[k] = String(v); } },
+};
+vm.createContext(sandbox);
+vm.runInContext(code, sandbox);
+domReady();
+const g = windowObj.__game;
+// 钩子1：观察 hurtPlayer 调用
+const origHurt = g.hurtPlayer.bind(g);
+let hurtCalls = 0;
+g.hurtPlayer = function (dmg) { hurtCalls++; console.log('HURT_CALL dmg=' + dmg + ' state=' + g.state + ' iframe=' + g.player.iframe.toFixed(2)); origHurt(dmg); };
+// 钩子2：观察更新敌人时与玩家的真实距离
+const origUpd = g.updateEnemies.bind(g);
+g.updateEnemies = function (dt) {
+  const e0 = g.enemies[0];
+  if (e0) {
+    const d = Math.hypot(g.player.x - e0.x, g.player.y - e0.y) || 1;
+    if (d < 45) console.log('CLOSE d=' + d.toFixed(2) + ' cd=' + e0.contactCd.toFixed(2) + ' thr=' + (g.player.r + e0.r + 4));
+  }
+  return origUpd(dt);
+};
+g.reset();
+g.mouse.down = true;
+g.mouse.x = 900; g.mouse.y = 340;
+const snap = (tag) => console.log(tag,
+  'state=' + g.state,
+  'hp=' + g.player.hp.toFixed(0),
+  'kills=' + g.kills,
+  'enemies=' + g.enemies.length,
+  'bullets=' + g.bullets.length,
+  'player=(' + g.player.x.toFixed(0) + ',' + g.player.y.toFixed(0) + ')',
+  'e0=' + (g.enemies[0] ? '(' + g.enemies[0].x.toFixed(0) + ',' + g.enemies[0].y.toFixed(0) + ') hp=' + g.enemies[0].hp : 'none'));
+for (let i = 0; i < 600; i++) {
+  // 自动瞄准第一个敌人，验证子弹碰撞
+  if (g.enemies[0]) {
+    g.mouse.x = g.enemies[0].x;
+    g.mouse.y = g.enemies[0].y * 0.66;
+  }
+  rafCb(2000 + i * 16.7);
+  if (i === 30 || i === 60 || i === 120 || i === 300) snap('frame' + (i + 1) + ':');
+}
+snap('final:');
+console.log('TOTAL_HURT_CALLS=' + hurtCalls);
+
+// 祭坛/汇能聚变流程测试
+g.roomIdx = 2;
+g.spawnRoom();
+if (!g.altar || g.enemies.length !== 0) { console.error('FAIL: altar room setup'); process.exit(1); }
+g.openAltar();
+if (g.state !== 'altar' || g.altarOptions.length !== 3) { console.error('FAIL: altar open/roll'); process.exit(1); }
+const before = g.player.energy;
+g.chooseConverge(0);
+if (g.player.converges.length !== 1 || g.state !== 'playing') { console.error('FAIL: choose hex'); process.exit(1); }
+g.openAltar();
+g.player.energy = 20;
+g.refreshConverges();
+if (g.player.energy !== 0 || g.altarOptions.length !== 3) { console.error('FAIL: refresh'); process.exit(1); }
+g.closeAltar();
+if (g.state !== 'playing') { console.error('FAIL: close altar'); process.exit(1); }
+console.log('ALTAR_OK converges=' + g.player.converges.length + ' energy=' + g.player.energy + ' killEnergy=' + before);
+
+// 武器 / 近战 / 技能石突变测试
+const dummy = { type: 'chaser', x: g.player.x + 60, y: g.player.y, r: 12, hp: 100, maxHp: 100, speed: 0, dmg: 5, color: '#e05b4a', name: 'T', fireT: 0, spawnT: 0, contactCd: 0, adds: 0, vx: 0, vy: 0, hurtT: 0, burnT: 0, burnDps: 0, slowT: 0, slowF: 0, poisonT: 0, poisonDps: 0 };
+g.enemies.push(dummy);
+g.player.weapons = ['pistol', 'hammer'];
+g.player.weapon = 'hammer';
+g.tryMelee();
+if (dummy.hp >= 100) { console.error('FAIL: melee hit'); process.exit(1); }
+console.log('MELEE_OK hp=' + dummy.hp.toFixed(0));
+g.player.weapon = 'pistol';
+g.player.stones.pistol = 'fire';
+dummy.hp = 100; dummy.burnT = 0;
+g.damageEnemy(dummy, 10, 'fire');
+if (!(dummy.burnT > 0)) { console.error('FAIL: burn applied'); process.exit(1); }
+console.log('STONE_OK burn=' + dummy.burnT.toFixed(1) + ' hp=' + dummy.hp.toFixed(0));
+// 冰冻减速
+g.player.stones.pistol = 'frost';
+dummy.slowT = 0;
+g.damageEnemy(dummy, 10, 'frost');
+if (!(dummy.slowT > 0)) { console.error('FAIL: slow applied'); process.exit(1); }
+console.log('FROST_OK slow=' + dummy.slowT.toFixed(1));
+
+// 精英 / Boss / 结算 / 天赋 测试
+g.roomIdx = 4;
+g.spawnRoom();
+const elite = g.enemies.find(e => e.type === 'elite');
+if (!elite) { console.error('FAIL: elite spawn'); process.exit(1); }
+console.log('ELITE_OK hp=' + elite.hp);
+g.roomIdx = 7;
+g.spawnRoom();
+const boss = g.enemies.find(e => e.type === 'boss');
+if (!boss) { console.error('FAIL: boss spawn'); process.exit(1); }
+boss.hp = 1;
+g.damageEnemy(boss, 50, null);
+if (g.enemies.some(e => e.type === 'boss')) { console.error('FAIL: boss kill'); process.exit(1); }
+g.checkRoomState();
+if (g.roomState !== 'clear') { console.error('FAIL: room clear after boss'); process.exit(1); }
+console.log('BOSS_OK roomState=' + g.roomState);
+// 通关结算
+g.finishRun('clear');
+if (g.state !== 'victory' || g.runStability !== 21) { console.error('FAIL: finish run pts=' + g.runStability); process.exit(1); }
+console.log('RUN_OK pts=' + g.runStability + ' total=' + g.loadSave().stability);
+// 天赋树 30 层：链式解锁
+g.buyTalent('a1');
+if (!g.loadSave().talents.a1) { console.error('FAIL: talent a1'); process.exit(1); }
+g.buyTalent('a2');
+if (!g.loadSave().talents.a2) { console.error('FAIL: talent a2 chain'); process.exit(1); }
+g.buyTalent('a3');
+if (!g.loadSave().talents.a3) { console.error('FAIL: talent a3 chain'); process.exit(1); }
+console.log('TALENT_OK a1+a2+a3 stability=' + g.loadSave().stability);
+
+// 升级系统（Brotato 式）测试
+g.reset();
+g.gainXp(200);
+if (g.level < 2 || g.state !== 'levelup' || g.levelOptions.length !== 4) {
+  console.error('FAIL: levelup state=' + g.state + ' lv=' + g.level + ' opts=' + (g.levelOptions ? g.levelOptions.length : 0));
+  process.exit(1);
+}
+g.chooseLevel(0); g.chooseLevel(0); g.chooseLevel(0);
+if (g.state !== 'playing') { console.error('FAIL: close level'); process.exit(1); }
+console.log('LEVEL_OK lv=' + g.level + ' xp=' + g.xp + '/' + g.xpNeed());
+
+// 暂停测试
+g.togglePause();
+if (g.state !== 'paused') { console.error('FAIL: pause on'); process.exit(1); }
+g.togglePause();
+if (g.state !== 'playing') { console.error('FAIL: pause off'); process.exit(1); }
+console.log('PAUSE_OK');
+
+// 调试控制台测试
+g.consoleEnergy();
+if (g.player.energy < 50) { console.error('FAIL: console energy'); process.exit(1); }
+g.consoleConverge();
+if (g.player.converges.length < 1) { console.error('FAIL: console hex'); process.exit(1); }
+g.consoleStability();
+if ((g.loadSave().stability || 0) < 50) { console.error('FAIL: console stability'); process.exit(1); }
+g.consoleLevel();
+if (g.state !== 'levelup') { console.error('FAIL: console level'); process.exit(1); }
+g.chooseLevel(0);
+if (g.state !== 'playing') { console.error('FAIL: console level close'); process.exit(1); }
+console.log('CONSOLE_OK energy=' + g.player.energy + ' converges=' + g.player.converges.length);
+
+// 弹射机制验证（聚变 ricochet）
+g.reset();
+const e1 = g.makeEnemy('chaser', 400, 340, null);
+const e2 = g.makeEnemy('chaser', 460, 340, null);
+g.enemies.push(e1, e2);
+const hp2 = e2.hp;
+g.player.converges.push({ fx: { ricochet: 1 } });
+g.damageEnemy(e1, 10, null);
+if (e2.hp >= hp2) { console.error('FAIL: ricochet bounce'); process.exit(1); }
+console.log('RICOCHET_OK e2hp=' + e2.hp.toFixed(1));
+
+// 无尽模式测试
+g.endless = true;
+g.roomIdx = 8;
+g.spawnEndlessRoom();
+if (g.endlessWave !== 1 || g.enemies.length === 0) { console.error('FAIL: endless wave1'); process.exit(1); }
+console.log('ENDLESS_OK wave=' + g.endlessWave + ' mobs=' + g.enemies.length);
+g.endlessWave = 3;
+g.spawnEndlessRoom();
+if (!g.altar || g.roomState !== 'clear') { console.error('FAIL: endless altar wave4'); process.exit(1); }
+console.log('ENDLESS_ALTAR_OK wave=' + g.endlessWave);
+g.endlessWave = 9;
+g.spawnEndlessRoom();
+if (!g.enemies.some(e => e.type === 'boss')) { console.error('FAIL: endless boss wave10'); process.exit(1); }
+console.log('ENDLESS_BOSS_OK wave=' + g.endlessWave);
+
+// 同稀有度聚变抽取（10 次全查）
+for (let t = 0; t < 10; t++) {
+  g.rollConverges();
+  const qs = new Set(g.altarOptions.map(o => o.q));
+  if (qs.size !== 1 || g.altarOptions.length !== 3) { console.error('FAIL: converge same-rarity'); process.exit(1); }
+}
+console.log('SAME_RARITY_OK sample q=' + g.altarOptions[0].q);
+
+// 升级选项不重复（10 次全查）
+for (let t = 0; t < 10; t++) {
+  g.rollLevelOptions();
+  const ids = g.levelOptions.map(o => o.id);
+  if (new Set(ids).size !== 4) { console.error('FAIL: level dup'); process.exit(1); }
+}
+console.log('LEVEL_NODUP_OK');
+
+// 分裂聚变
+g.reset();
+g.player.converges.push({ fx: { split: 2 } });
+const te = g.makeEnemy('chaser', 300, 340, null);
+g.enemies.push(te);
+g.bullets.push({ x: 300, y: 340, vx: 0, vy: 0, r: 4, dmg: 12, t: 0, pierce: 0, lastHit: null, bounce: 0, color: null });
+g.updateBullets(0.016);
+if (g.bullets.length < 2) { console.error('FAIL: split'); process.exit(1); }
+console.log('SPLIT_OK bullets=' + g.bullets.length);
+
+// 弹墙聚变
+g.bullets = [];
+g.player.converges.push({ fx: { bounce: 1 } });
+g.bullets.push({ x: 1, y: 300, vx: -100, vy: 0, r: 4, dmg: 12, t: 0, pierce: 0, lastHit: null, bounce: 1, color: null });
+g.updateBullets(0.016);
+if (g.bullets.length !== 1 || g.bullets[0].vx <= 0) { console.error('FAIL: wall bounce'); process.exit(1); }
+console.log('BOUNCE_OK vx=' + g.bullets[0].vx.toFixed(0));
+
+// 不死聚变
+g.reset();
+g.player.converges.push({ fx: { revive: true } });
+g.player.hp = 10;
+g.hurtPlayer(50);
+if (g.state !== 'playing' || g.player.hp <= 0 || g.revived !== true) { console.error('FAIL: revive'); process.exit(1); }
+console.log('REVIVE_OK hp=' + g.player.hp);
+
+// 静电场聚变
+g.reset();
+g.player.converges.push({ fx: { aura: 100 } });
+const ae = g.makeEnemy('chaser', 180, 340, null);
+g.enemies.push(ae);
+g.auraTick(0.1);
+if (ae.hp >= ae.maxHp) { console.error('FAIL: aura'); process.exit(1); }
+console.log('AURA_OK hp=' + ae.hp.toFixed(0));
+
+// 撤离点选择（继续 / 结算）
+g.reset();
+g.openExtractChoice();
+if (g.state !== 'choice') { console.error('FAIL: extract choice open'); process.exit(1); }
+g.chooseContinue();
+if (g.state !== 'playing') { console.error('FAIL: extract continue'); process.exit(1); }
+g.openExtractChoice();
+g.chooseExtract();
+if (g.state !== 'victory' || g.victoryType !== 'extract') { console.error('FAIL: extract settle'); process.exit(1); }
+console.log('EXTRACT_CHOICE_OK pts=' + g.runStability);
+
+// 击杀爆炸递归回归（BUG-007 左脚踩右脚）
+g.reset();
+g.enemies = [];      // 清掉房间小怪，只测爆炸链本身
+g.player.converges.push({ fx: { killExplode: 30 } });
+const k1 = g.makeEnemy('chaser', 300, 340, null);
+const k2 = g.makeEnemy('chaser', 330, 340, null);
+g.enemies.push(k1, k2);
+try {
+  g.damageEnemy(k1, 999, null);
+} catch (err) {
+  console.error('FAIL: kill explode recursion threw: ' + err.message);
+  process.exit(1);
+}
+if (g.enemies.length !== 0 || k1.dead !== true || k2.dead !== true) {
+  console.error('FAIL: kill explode chain (left=' + g.enemies.length + ')');
+  process.exit(1);
+}
+const killsBefore = g.kills;
+g.killEnemy(k1);
+if (g.kills !== killsBefore) { console.error('FAIL: double kill guard'); process.exit(1); }
+console.log('KILL_EXPLODE_OK kills=' + g.kills);
+
+// 特殊天赋：处刑者 / 不死之身 / 聚变大师
+const sv = g.loadSave();
+sv.talents = sv.talents || {};
+sv.talents.a10 = 1; sv.talents.b10 = 1; sv.talents.c10 = 1;
+g.saveGame(sv);
+g.reset();
+g.roomIdx = 7;
+g.spawnRoom();
+const boss2 = g.enemies.find(e => e.type === 'boss');
+if (!boss2 || boss2.maxHp > 201 || boss2.maxHp >= 400) { console.error('FAIL: firstBossExecute hp=' + (boss2 ? boss2.maxHp : 'none')); process.exit(1); }
+console.log('BOSS_EXEC_OK hp=' + boss2.hp + '/' + boss2.maxHp);
+g.player.hp = 10;
+g.hurtPlayer(50);
+if (g.state !== 'playing' || g.player.hp < g.player.maxHp - 1 || g.deathImmuneUsed !== true) {
+  console.error('FAIL: deathImmune'); process.exit(1);
+}
+console.log('DEATH_IMMUNE_OK hp=' + g.player.hp);
+g.freeRefreshUsed = false;
+g.roomIdx = 2;
+g.spawnRoom();
+g.openAltar();
+g.player.energy = 0;
+g.refreshConverges();
+if (g.freeRefreshUsed !== true || g.player.energy !== 0) { console.error('FAIL: altarFreeRefresh'); process.exit(1); }
+console.log('FREE_REFRESH_OK');
+
+// 触控层测试（摇杆移动 + 瞄准自动开火）
+g.reset();
+g.touchActive = true;
+g.touch.moveVec = { x: 1, y: 0 };
+g.touch.aimVec = { x: 1, y: 0 };
+g.touch.aiming = true;
+g.mouse.down = false;
+g.keys.clear();
+const px0 = g.player.x;
+g.updatePlayer(0.5);
+if (g.player.x <= px0) { console.error('FAIL: touch move'); process.exit(1); }
+if (g.bullets.length === 0) { console.error('FAIL: touch fire'); process.exit(1); }
+console.log('TOUCH_OK x=' + g.player.x.toFixed(0) + ' bullets=' + g.bullets.length);
+g.touch.aiming = false;
+g.touch.moveVec = { x: 0, y: 0 };
+g.touchActive = false;
+g.reset();

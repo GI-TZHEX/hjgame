@@ -1,0 +1,50 @@
+{
+  "prompt": {
+    "4": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": { "ckpt_name": "NoobAI-XL-v1.1.safetensors" }
+    },
+    "5": {
+      "class_type": "EmptyLatentImage",
+      "inputs": { "batch_size": 1, "height": 1536, "width": 1024 }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": ["4", 1],
+        "text": "masterpiece, best quality, newest, absurdres, highres, very awa, 1girl, solo, full body, 16 years old, petite, silver-white bob hair, straight bangs, golden eyes, firefly-shaped hairclip, two thin hair ribbons, single long dangling earring with glowing gem, double choker with three small silver bells, off-shoulder sleeveless top with thin straps, gold embroidered cloud patterns, chest ribbons criss-cross, bare shoulders, bare arms, side waist cutouts, backless, crossed straps on back, asymmetrical sheer shoulder sash with glowing cyan gradient wrapped around arm, silver armlets with runes on both upper arms, charm bracelet, waist chain with glowing gems slung on hip, large back ribbon bow with long trailing tails, double-layered asymmetrical skirt, black outer skirt with high side slit and gold trim, silver bells on hem, sheer glowing cyan inner underskirt, barefoot, bare legs, glowing cyan runes on ankles, translucent glowing cyan light threads coiling around lower legs, double thigh straps with small talisman pouch on left thigh, thin gold anklet with tiny bell on right ankle, six floating white paper talismans with red glyphs orbiting around body, ornate wooden staff carved with glowing runes, firefly lantern on top with small orbiting rings, red tassel and bronze bell hanging from staff end, floating glowing particles, night urban alley background, fireflies, cool blue rim light, dramatic lighting, detailed eyes, detailed face"
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": ["4", 1],
+        "text": "worst quality, low quality, bad quality, displeasing, very displeasing, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, shoes, socks, stockings, thighhighs, pantyhose, simple background, plain clothes, blurry, jpeg artifacts, signature, watermark, text, english text, logo"
+      }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "cfg": 6.0,
+        "denoise": 1.0,
+        "latent_image": ["5", 0],
+        "model": ["4", 0],
+        "negative": ["7", 0],
+        "positive": ["6", 0],
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "seed": 20261203,
+        "steps": 28
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": { "samples": ["3", 0], "vae": ["4", 2] }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": { "filename_prefix": "ying_liti_v03", "images": ["8", 0] }
+    }
+  },
+  "client_id": "dsh-gen"
+}

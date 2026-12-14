@@ -20,7 +20,9 @@ const CFG = {
     { name: '共鸣祭坛', altar: true },
     { name: '第三街区', mobs: [['shooter', 2], ['mage', 1]] },
     { name: '精英街区', elite: true },
-    { name: '第四街区', mobs: [['chaser', 2], ['shooter', 2], ['mage', 1]] },
+    { name: '宝箱房', treasure: true },
+    { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['shooter', 2]] },
+    { name: '商店', shop: true },
     { name: '集结区', staging: true },
     { name: '投影之间', boss: true },
     { name: '撤离点', extract: true },
@@ -93,19 +95,46 @@ const CFG = {
     { id: 'c48', name: '不死',     q: 3, desc: '每局可复活一次（50% 生命）',        fx: { revive: true } },
     { id: 'c49', name: '巨神化',   q: 3, desc: '体型 +60%、伤害 +40%、生命 +30',    fx: { scale: 0.6, dmg: 0.4, hp: 30 } },
     { id: 'c50', name: '时之沙',   q: 3, desc: '闪避冷却 -40%、距离 +40%、无敌 +0.2s', fx: { dashCd: -0.4, dashDist: 0.4, dashIFrame: 0.2 } },
+    // 无武器流派
+    { id: 'c51', name: '铁拳',     q: 1, desc: '空手伤害 +30%',                     fx: { unarmedDmg: 0.3 } },
+    { id: 'c52', name: '拳脚宗师', q: 2, desc: '空手攻速 +40%、伤害 +50%',           fx: { unarmedRate: 0.4, unarmedDmg: 0.5 } },
+    { id: 'c53', name: '气劲',     q: 2, desc: '空手命中释放冲击波（60范围·60%伤害）', fx: { unarmedShock: 0.6 } },
+    { id: 'c54', name: '无武器大师', q: 3, desc: '每空武器槽 +25% 全局伤害',           fx: { emptySlotDmg: 0.25 } },
+    { id: 'c55', name: '疾风步',   q: 0, desc: '空手时移速 +15%',                   fx: { unarmedMove: 0.15 } },
   ],
-  weaponDrop: 0.12,   // 敌人掉武器概率（与技能石/治疗互斥）
-  stoneDrop: 0.10,    // 敌人掉技能石概率
+  weaponDrop: 0.08,   // 敌人掉武器概率（与技能石/治疗互斥；每房间最多 1 把）
+  stoneDrop: 0.06,    // 敌人掉技能石概率
   weapons: {
-    pistol: { name: '手枪', interval: 0.13, speed: 760, dmg: 12, spread: 0.05, r: 4 },
-    hammer: { name: '锤',   cd: 0.55, range: 80, arc: 1.9, dmg: 30 },
+    pistol:  { name: '手枪',   interval: 0.13, speed: 760, dmg: 12, spread: 0.05, r: 4 },
+    smg:     { name: '冲锋枪', interval: 0.07, speed: 820, dmg: 7,  spread: 0.05, r: 3 },
+    shotgun: { name: '散弹枪', interval: 0.7,  speed: 700, dmg: 9,  spread: 0.05, r: 4, pellets: 5 },
+    sniper:  { name: '狙击枪', interval: 1.1,  speed: 1400, dmg: 45, spread: 0.01, r: 3, pierce: 2 },
+    staff:   { name: '法杖',   interval: 0.4,  speed: 480, dmg: 18, spread: 0.02, r: 6, homing: true },
+    grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 25, spread: 0.02, r: 5, explode: 25 },
+    hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 30 },
+    blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16 },
   },
+  unarmed: { cd: 0.16, range: 45, arc: 1.7, dmg: 8, kickEvery: 3, kickDmg: 14 },
   stones: {
     thunder: { name: '雷电', color: '#8fe8ff' },
     fire:    { name: '火焰', color: '#ff9a5e' },
     chain:   { name: '连锁', color: '#7cf2c8' },
     frost:   { name: '冰霜', color: '#a8c8ff' },
   },
+  affixes: [
+    // 负面（敌人变强）
+    { id: 'af1', name: '狂怒', good: false, desc: '敌人移速 +30%', fx: { spdMul: 1.3 } },
+    { id: 'af2', name: '钢皮', good: false, desc: '敌人生命 +40%', fx: { hpMul: 1.4 } },
+    { id: 'af3', name: '暴虐', good: false, desc: '敌人伤害 +40%', fx: { dmgMul: 1.4 } },
+    { id: 'af4', name: '巨化', good: false, desc: '敌人体型 +25%', fx: { hpMul: 1.15, dmgMul: 1.15, sizeMul: 1.25 } },
+    { id: 'af5', name: '速射', good: false, desc: '远程敌人开火更快', fx: { fireCdMul: 0.6 } },
+    // 正面（对玩家有利）
+    { id: 'af6', name: '脆化', good: true, desc: '敌人生命 -30%', fx: { hpMul: 0.7 } },
+    { id: 'af7', name: '慷慨', good: true, desc: '掉落率 +100%', fx: { dropMul: 2 } },
+    { id: 'af8', name: '迟缓', good: true, desc: '敌人移速 -30%', fx: { spdMul: 0.7 } },
+    { id: 'af9', name: '易伤', good: true, desc: '敌人受到伤害 +25%', fx: { takeDmgMul: 1.25 } },
+    { id: 'af10', name: '失准', good: true, desc: '远程敌人开火更慢', fx: { fireCdMul: 1.6 } },
+  ],
   elite: { r: 22, hp: 200, speed: 115, dmg: 15, color: '#ff6b5e', name: '重装精英' },
   boss:  { r: 24, hp: 400, speed: 130, dmg: 12, color: '#7cf2c8', name: '投影·你', fireCd: 1.1, bulletSpeed: 300, dashCd: 4 },
   talents: [
@@ -268,8 +297,9 @@ class Game {
     window.addEventListener('keydown', e => {
       this.keys.add(e.code);
       if (e.code === 'Space') { e.preventDefault(); this.tryDash(); }
-      if (e.code === 'KeyE') this.tryAltar();
+      if (e.code === 'KeyE') this.tryInteract();
       if (e.code === 'KeyQ') this.swapWeapon();
+      if (e.code === 'KeyG') this.dropWeapon();
       if (e.code === 'KeyP') this.togglePause();
       if (e.code === 'Escape') {
         this.closeAltar();
@@ -328,8 +358,35 @@ class Game {
     // 触控按钮
     document.getElementById('btnDash').addEventListener('click', () => this.tryDash());
     document.getElementById('btnSwap').addEventListener('click', () => this.swapWeapon());
-    document.getElementById('btnInteract').addEventListener('click', () => this.tryAltar());
+    document.getElementById('btnInteract').addEventListener('click', () => this.tryInteract());
     document.getElementById('btnPause').addEventListener('click', () => this.togglePause());
+    document.getElementById('btnDrop').addEventListener('click', () => this.dropWeapon());
+    // 武器替换面板
+    const wpn = document.getElementById('weaponPanel');
+    if (wpn) {
+      wpn.querySelectorAll('.card').forEach(card => {
+        const i = Number(card.dataset.i);
+        card.querySelector('.pick').addEventListener('click', () => this.chooseWeaponSlot(i));
+      });
+    }
+    // 敌人词条面板
+    const ap = document.getElementById('affixPanel');
+    if (ap) {
+      ap.querySelectorAll('.card').forEach(card => {
+        const i = Number(card.dataset.i);
+        card.querySelector('.pick').addEventListener('click', () => this.chooseAffix(i));
+      });
+      document.getElementById('affixSkip').addEventListener('click', () => this.skipAffix());
+    }
+    // 商店面板
+    const sp = document.getElementById('shopPanel');
+    if (sp) {
+      sp.querySelectorAll('.card').forEach(card => {
+        const i = Number(card.dataset.i);
+        card.querySelector('.pick').addEventListener('click', () => this.buyShop(i));
+      });
+      document.getElementById('shopClose').addEventListener('click', () => this.closeShop());
+    }
   }
 
   reset() {
@@ -357,6 +414,11 @@ class Game {
     this.levelStats = { dmg: 0, fireRate: 0, meleeDmg: 0, move: 0, bulletSpeed: 0, dashCd: 0, maxHp: 0 };
     this.endlessWave = 0;
     this.nextIsEndless = false;
+    this.pendingWeapons = [];
+    this.weaponDropThisRoom = 0;
+    this.roomFx = null;
+    this.roomAffixName = null;
+    this.affixOptions = [];
     this.revived = false;
     this.autoT = 0;
     this.touch.aiming = false;
@@ -367,7 +429,7 @@ class Game {
       x: 100, y: CFG.roomH / 2, r: CFG.player.r, hp: CFG.player.hp, maxHp: CFG.player.hp,
       fireT: 0, dashT: 0, dashCd: 0, iframe: 0, face: 0, spawnT: 2,
       energy: 0, converges: [], weapon: 'pistol', weapons: ['pistol'],
-      stones: { pistol: null, hammer: null }, meleeCd: 0, scale: 1,
+      stones: {}, meleeCd: 0, scale: 1,
     };
     this.bullets = [];
     this.ebullets = [];
@@ -385,24 +447,29 @@ class Game {
     if (panel) panel.style.display = 'none';
     const tpanel = document.getElementById('talentPanel');
     if (tpanel) tpanel.style.display = 'none';
-    for (const id of ['levelPanel', 'pausePanel', 'extractPanel']) {
+    for (const id of ['levelPanel', 'pausePanel', 'extractPanel', 'affixPanel', 'shopPanel']) {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     }
     for (let i = 0; i < this.talentGift; i++) this.player.converges.push(this.rollConverge());
-    this.spawnRoom();
+    this.spawnRoom(false);
   }
 
   toTitle() { this.state = 'title'; }
 
   /* ---------- 房间生成 ---------- */
-  spawnRoom() {
+  spawnRoom(withAffix) {
     this.enemies = [];
     this.ebullets = [];
     this.pickups = [];
     this.roomState = 'fight';
     const def = CFG.rooms[this.roomIdx];
     this.player.x = 100; this.player.y = CFG.roomH / 2;
+    this.chest = null;
+    this.shop = null;
+    this.hazards = [];
+    this.pendingWeapons = [];
+    this.weaponDropThisRoom = 0;
     this.altar = null;
     if (def.altar) {
       this.altar = { x: CFG.roomW / 2, y: CFG.roomH / 2 };
@@ -426,6 +493,24 @@ class Game {
       this.enemies.push(b);
       return;
     }
+    if (def.treasure) {
+      this.chest = { x: CFG.roomW / 2, y: CFG.roomH / 2, opened: false };
+      this.roomState = 'clear';
+      return;
+    }
+    if (def.shop) {
+      this.shop = { x: CFG.roomW / 2, y: CFG.roomH / 2 };
+      this.shopOffers = this.rollShopOffers();
+      this.roomState = 'clear';
+      return;
+    }
+    if (def.hazard) {
+      this.hazards = [
+        { x: CFG.roomW * 0.35, y: CFG.roomH * 0.3, r: 55 },
+        { x: CFG.roomW * 0.6, y: CFG.roomH * 0.65, r: 55 },
+        { x: CFG.roomW * 0.75, y: CFG.roomH * 0.25, r: 50 },
+      ];
+    }
     if (def.staging || def.extract) {
       this.roomState = 'clear';
       return;
@@ -442,6 +527,7 @@ class Game {
         this.enemies.push(this.makeEnemy(type, x, y, null));
       }
     }
+    if (withAffix && def.mobs) this.beginRoomAffix();
   }
 
   /* ---------- 汇能聚变（局内强化） ---------- */
@@ -484,14 +570,108 @@ class Game {
   swapWeapon() {
     const p = this.player;
     if (p.weapons.length < 2) return;
-    p.weapon = p.weapon === 'pistol' ? 'hammer' : 'pistol';
+    const i = p.weapons.indexOf(p.weapon);
+    p.weapon = p.weapons[(i + 1) % p.weapons.length];
     this.toast('切换武器：' + CFG.weapons[p.weapon].name);
   }
 
-  tryMelee() {
+  dropWeapon() {
     const p = this.player;
-    const w = CFG.weapons.hammer;
-    const stone = p.stones.hammer;
+    if (!p.weapon) return;
+    const wid = p.weapon;
+    this.pickups.push({ kind: 'weapon', wid, fromPlayer: true, x: p.x, y: p.y, r: 11, t: 0, color: '#e0a14a' });
+    const idx = p.weapons.indexOf(wid);
+    if (idx >= 0) p.weapons.splice(idx, 1);
+    if (p.stones[wid]) delete p.stones[wid];
+    p.weapon = p.weapons.length ? p.weapons[0] : null;
+    this.toast(p.weapon ? '丢弃武器：' + CFG.weapons[wid].name : '丢弃武器：' + CFG.weapons[wid].name + '（空手状态）');
+  }
+
+  openWeaponChoice(wid) {
+    this.pendingWeapon = wid;
+    this.state = 'weaponChoice';
+    this.renderWeaponChoice();
+    const panel = document.getElementById('weaponPanel');
+    if (panel) panel.style.display = 'flex';
+  }
+  renderWeaponChoice() {
+    const panel = document.getElementById('weaponPanel');
+    if (!panel) return;
+    const p = this.player;
+    const nm = panel.querySelector('#weaponNew');
+    if (nm) nm.textContent = '获得新武器：' + CFG.weapons[this.pendingWeapon].name;
+    const opts = p.weapons.slice();
+    opts.push(null);
+    const cards = panel.querySelectorAll('.card');
+    for (let i = 0; i < cards.length; i++) {
+      const wid = opts[i];
+      const card = cards[i];
+      if (i >= opts.length) { card.style.display = 'none'; continue; }
+      card.style.display = 'flex';
+      card.querySelector('.nm').textContent = wid ? '替换 ' + CFG.weapons[wid].name : '放弃';
+      card.querySelector('.dc').textContent = wid ? '被替换的武器将消失' : '不获得该武器';
+      card.querySelector('.pick').disabled = false;
+      card.querySelector('.pick').textContent = '选择';
+    }
+  }
+  chooseWeaponSlot(i) {
+    if (this.state !== 'weaponChoice') return;
+    const p = this.player;
+    const opts = p.weapons.slice();
+    opts.push(null);
+    const wid = opts[i];
+    if (wid === undefined) return;
+    if (wid) {
+      const idx = p.weapons.indexOf(wid);
+      if (idx >= 0) {
+        p.weapons[idx] = this.pendingWeapon;
+        if (p.stones[wid]) delete p.stones[wid];
+        p.weapon = this.pendingWeapon;
+        this.toast('替换武器：' + CFG.weapons[wid].name + ' → ' + CFG.weapons[this.pendingWeapon].name);
+      }
+    } else {
+      this.toast('放弃武器');
+    }
+    this.pendingWeapon = null;
+    this.state = 'playing';
+    const panel = document.getElementById('weaponPanel');
+    if (panel) panel.style.display = 'none';
+    if (this.pendingWeapons.length) this.openWeaponReward();
+  }
+
+  tryUnarmed() {
+    const p = this.player;
+    const u = CFG.unarmed;
+    const d = this.derived();
+    const range = (u.range + (d.meleeRange || 0)) * (p.scale || 1);
+    this.punchCount = (this.punchCount || 0) + 1;
+    const kick = this.punchCount % u.kickEvery === 0;
+    this.meleeFx.push({ x: p.x, y: p.y, a: p.face, life: 0.12, maxLife: 0.12, range });
+    const dmg = (kick ? u.kickDmg : u.dmg) * (1 + this.levelStats.meleeDmg + (d.unarmedDmg || 0));
+    const hitList = [];
+    for (const e of this.enemies) {
+      const dd = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dd < range + e.r) {
+        let da = Math.atan2(e.y - p.y, e.x - p.x) - p.face;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        if (Math.abs(da) < u.arc / 2) hitList.push(e);
+      }
+    }
+    for (const e of hitList) {
+      this.damageEnemy(e, dmg, null);
+      if (kick) { e.x += Math.cos(p.face) * 20; e.y += Math.sin(p.face) * 20; }
+    }
+    if (d.unarmedShock && hitList.length) {
+      const a = hitList[0];
+      this.aoeDamage((p.x + a.x) / 2, (p.y + a.y) / 2, 60, dmg * d.unarmedShock);
+    }
+  }
+
+  tryMelee(wid) {
+    const p = this.player;
+    const w = CFG.weapons[wid || p.weapon];
+    const stone = p.stones[wid || p.weapon];
     const d0 = this.derived();
     const range = (w.range + (d0.meleeRange || 0)) * (p.scale || 1);
     this.meleeFx.push({ x: p.x, y: p.y, a: p.face, life: 0.18, maxLife: 0.18, range });
@@ -523,6 +703,8 @@ class Game {
     const d = this.derived();
     const p = this.player;
     let dm = dmg * (1 + this.levelStats.dmg) * (1 + (d.dmg || 0));
+    if (this.roomFx && this.roomFx.takeDmgMul) dm *= this.roomFx.takeDmgMul;
+    dm *= (1 + ((d.emptySlotDmg || 0) * (2 - p.weapons.length)));
     if ((d.berserk || 0) > 0 && p.hp < p.maxHp * 0.3) {
       dm *= (1 + d.berserk);
     }
@@ -854,6 +1036,150 @@ class Game {
     if (panel) panel.style.display = 'none';
   }
 
+  /* ---------- 敌人词条（房间级） ---------- */
+  applyRoomFx(e) {
+    if (e.type === 'elite' || e.type === 'boss') return;
+    const f = this.roomFx;
+    if (!f) return;
+    if (f.hpMul) { e.hp *= f.hpMul; e.maxHp *= f.hpMul; }
+    if (f.spdMul) e.speed *= f.spdMul;
+    if (f.dmgMul) e.dmg *= f.dmgMul;
+    if (f.sizeMul) e.r *= f.sizeMul;
+  }
+  beginRoomAffix() {
+    if (this.state !== 'playing' || this.enemies.length === 0) return;
+    const pool = CFG.affixes.slice();
+    this.affixOptions = [];
+    for (let i = 0; i < 3; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      this.affixOptions.push(pool.splice(idx, 1)[0]);
+    }
+    this.state = 'affix';
+    this.renderAffixes();
+    const panel = document.getElementById('affixPanel');
+    if (panel) panel.style.display = 'flex';
+  }
+  renderAffixes() {
+    const panel = document.getElementById('affixPanel');
+    if (!panel) return;
+    const cards = panel.querySelectorAll('.card');
+    for (let i = 0; i < cards.length; i++) {
+      const a = this.affixOptions[i];
+      const card = cards[i];
+      if (!a) { card.style.display = 'none'; continue; }
+      card.style.display = 'flex';
+      card.style.borderColor = a.good ? '#3fd6a0' : '#e05b4a';
+      const nm = card.querySelector('.nm');
+      nm.textContent = a.name;
+      nm.style.color = a.good ? '#7cf2c8' : '#ff8a6a';
+      card.querySelector('.q').textContent = a.good ? '增益' : '风险';
+      card.querySelector('.q').style.color = a.good ? '#7cf2c8' : '#ff8a6a';
+      card.querySelector('.dc').textContent = a.desc;
+    }
+  }
+  chooseAffix(i) {
+    const a = this.affixOptions[i];
+    if (!a || this.state !== 'affix') return;
+    const f = { hpMul: 1, spdMul: 1, dmgMul: 1, sizeMul: 1, dropMul: 1, takeDmgMul: 1, fireCdMul: 1 };
+    Object.assign(f, a.fx);
+    this.roomFx = f;
+    this.roomAffixName = a.name;
+    for (const e of this.enemies) this.applyRoomFx(e);
+    this.toast('本房间词条：' + a.name + '（' + (a.good ? '增益' : '风险') + '）');
+    this.closeAffix();
+  }
+  skipAffix() {
+    if (this.state !== 'affix') return;
+    this.roomFx = null;
+    this.roomAffixName = null;
+    this.closeAffix();
+  }
+  closeAffix() {
+    if (this.state !== 'affix') return;
+    this.state = 'playing';
+    const panel = document.getElementById('affixPanel');
+    if (panel) panel.style.display = 'none';
+  }
+
+  /* ---------- 商店 / 宝箱 / 交互 ---------- */
+  rollStone() {
+    const ids = Object.keys(CFG.stones);
+    return ids[Math.floor(Math.random() * ids.length)];
+  }
+  rollShopOffers() {
+    const p = this.player;
+    const offers = [];
+    const wPool = Object.keys(CFG.weapons).filter(w => !p.weapons.includes(w));
+    if (wPool.length) {
+      const wid = wPool[Math.floor(Math.random() * wPool.length)];
+      offers.push({ kind: 'weapon', wid, name: CFG.weapons[wid].name, desc: '获得武器（替换当前）', price: 30, sold: false });
+    }
+    const sid = this.rollStone();
+    offers.push({ kind: 'stone', sid, name: CFG.stones[sid].name, desc: '技能石→当前武器', price: 20, sold: false });
+    offers.push({ kind: 'heal', name: '治疗', desc: '恢复 25 生命', price: 15, sold: false });
+    return offers;
+  }
+  tryInteract() {
+    this.tryAltar();
+    this.tryShop();
+  }
+  tryShop() {
+    if (this.state !== 'playing' || !this.shop) return;
+    const dx = this.player.x - this.shop.x, dy = this.player.y - this.shop.y;
+    if (dx * dx + dy * dy < 96 * 96) this.openShop();
+  }
+  openShop() {
+    if (this.state !== 'playing') return;
+    this.state = 'shop';
+    this.renderShop();
+    const panel = document.getElementById('shopPanel');
+    if (panel) panel.style.display = 'flex';
+  }
+  renderShop() {
+    const panel = document.getElementById('shopPanel');
+    if (!panel) return;
+    const en = panel.querySelector('#shopEnergy');
+    if (en) en.textContent = '能量：' + this.player.energy;
+    const cards = panel.querySelectorAll('.card');
+    for (let i = 0; i < cards.length; i++) {
+      const o = this.shopOffers[i];
+      const card = cards[i];
+      if (!o) { card.style.display = 'none'; continue; }
+      card.style.display = 'flex';
+      card.querySelector('.nm').textContent = o.name;
+      card.querySelector('.dc').textContent = o.desc;
+      const btn = card.querySelector('.pick');
+      btn.textContent = o.sold ? '已售' : '购买 (' + o.price + ' 能量)';
+      btn.disabled = !!o.sold;
+    }
+  }
+  buyShop(i) {
+    const o = this.shopOffers[i];
+    if (!o || o.sold || this.state !== 'shop') return;
+    if (this.player.energy < o.price) { this.toast('能量不足（需 ' + o.price + '）'); return; }
+    this.player.energy -= o.price;
+    o.sold = true;
+    if (o.kind === 'weapon') {
+      if (this.player.weapons.length < 2) this.player.weapons.push(o.wid);
+      else this.player.weapons[this.player.weapons.indexOf(this.player.weapon)] = o.wid;
+      this.player.weapon = o.wid;
+      this.toast('购买武器：' + o.name);
+    } else if (o.kind === 'stone') {
+      this.player.stones[this.player.weapon] = o.sid;
+      this.toast('购买技能石「' + o.name + '」已嵌入');
+    } else {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+      this.toast('购买治疗 +25');
+    }
+    this.renderShop();
+  }
+  closeShop() {
+    if (this.state !== 'shop') return;
+    this.state = 'playing';
+    const panel = document.getElementById('shopPanel');
+    if (panel) panel.style.display = 'none';
+  }
+
   /* ---------- 暂停 / 主菜单 ---------- */
   togglePause() {
     if (this.state === 'playing') {
@@ -868,7 +1194,7 @@ class Game {
   }
   toMenu() {
     this.state = 'title';
-    for (const id of ['altarPanel', 'levelPanel', 'pausePanel', 'talentPanel', 'extractPanel']) {
+    for (const id of ['altarPanel', 'levelPanel', 'pausePanel', 'talentPanel', 'extractPanel', 'shopPanel']) {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     }
@@ -913,7 +1239,7 @@ class Game {
   }
 
   /* ---------- 无尽模式 ---------- */
-  spawnEndlessRoom() {
+  spawnEndlessRoom(withAffix) {
     this.enemies = [];
     this.ebullets = [];
     this.pickups = [];
@@ -962,17 +1288,20 @@ class Game {
       e.hp *= hpM; e.maxHp *= hpM; e.dmg *= dmgM; e.speed *= spdM;
       this.enemies.push(e);
     }
+    if (withAffix) this.beginRoomAffix();
   }
 
   /* ---------- 敌人构造 ---------- */
   makeEnemy(type, x, y, owner) {
     const ec = CFG.enemies[type];
-    return {
+    const e = {
       type, owner: owner || null, x, y, r: ec.r, hp: ec.hp, maxHp: ec.hp, speed: ec.speed,
       dmg: ec.dmg, color: ec.color, name: ec.name,
       fireT: rand(0.6, 1.6), spawnT: rand(1, 2.5), contactCd: 0,
       adds: 0, vx: 0, vy: 0, hurtT: 0, burnT: 0, burnDps: 0, slowT: 0, slowF: 0, poisonT: 0, poisonDps: 0,
     };
+    this.applyRoomFx(e);
+    return e;
   }
   makeElite() {
     const b = CFG.elite;
@@ -1077,7 +1406,7 @@ class Game {
     if (d.killExplode) this.aoeDamage(e.x, e.y, 90, d.killExplode);
     if (d.poisonExplode && e.poisonT > 0) this.aoeDamage(e.x, e.y, 90, d.poisonExplode);
     this.spawnShards(e.x, e.y, e.color, 16);
-    const drp = 1 + (this.derived().dropRate || 0);
+    const drp = (1 + (this.derived().dropRate || 0)) * ((this.roomFx && this.roomFx.dropMul) || 1);
     const roll = Math.random();
     if (roll < CFG.stoneDrop * drp) {
       const ids = Object.keys(CFG.stones);
@@ -1085,21 +1414,23 @@ class Game {
       this.pickups.push({ kind: 'stone', sid, x: e.x, y: e.y, r: 9, t: 0, color: CFG.stones[sid].color });
     } else if (roll < (CFG.stoneDrop + CFG.weaponDrop) * drp) {
       const pool = Object.keys(CFG.weapons).filter(w => !this.player.weapons.includes(w));
-      if (pool.length) {
+      if (pool.length && this.weaponDropThisRoom < 1) {
+        this.weaponDropThisRoom++;
         const wid = pool[Math.floor(Math.random() * pool.length)];
-        this.pickups.push({ kind: 'weapon', wid, x: e.x, y: e.y, r: 11, t: 0, color: '#e0a14a' });
+        this.pickups.push({ kind: 'weapon', wid, fromEnemy: true, x: e.x, y: e.y, r: 11, t: 0, color: '#e0a14a' });
       } else {
         this.pickups.push({ kind: 'heal', x: e.x, y: e.y, heal: 25, r: 9, t: 0 });
       }
     } else if (roll < (CFG.stoneDrop + CFG.weaponDrop) * drp + 0.2) {
       this.pickups.push({ kind: 'heal', x: e.x, y: e.y, heal: 25, r: 9, t: 0 });
     }
-    // 精英必掉：50% 武器 / 50% 技能石
+    // 精英必掉：50% 武器 / 50% 技能石（武器同样每房限 1）
     if (e.type === 'elite') {
       const pool = Object.keys(CFG.weapons).filter(w => !this.player.weapons.includes(w));
-      if (pool.length && Math.random() < 0.5) {
+      if (pool.length && this.weaponDropThisRoom < 1 && Math.random() < 0.5) {
+        this.weaponDropThisRoom++;
         const wid = pool[Math.floor(Math.random() * pool.length)];
-        this.pickups.push({ kind: 'weapon', wid, x: e.x, y: e.y, r: 11, t: 0, color: '#e0a14a' });
+        this.pickups.push({ kind: 'weapon', wid, fromEnemy: true, x: e.x, y: e.y, r: 11, t: 0, color: '#e0a14a' });
       } else {
         const ids = Object.keys(CFG.stones);
         const sid = ids[Math.floor(Math.random() * ids.length)];
@@ -1163,7 +1494,7 @@ class Game {
         this.fade = Math.min(1, this.fade + dt * 2.8);
         if (this.fade >= 1) {
           this.roomIdx++;
-          if (this.nextIsEndless) { this.spawnEndlessRoom(); } else { this.spawnRoom(); }
+          if (this.nextIsEndless) { this.spawnEndlessRoom(true); } else { this.spawnRoom(true); }
           this.nextIsEndless = false;
           this.fadeMode = 'in';
           this.state = 'playing';
@@ -1204,7 +1535,8 @@ class Game {
       p.x += p.dx * dspd * dt;
       p.y += p.dy * dspd * dt;
     } else {
-      const spd = CFG.player.speed * (1 + (this.derived().move || 0)) * (1 + this.levelStats.move);
+      const un = p.weapon ? 0 : (this.derived().unarmedMove || 0);
+      const spd = CFG.player.speed * (1 + (this.derived().move || 0) + un) * (1 + this.levelStats.move);
       p.x += mx * spd * dt;
       p.y += my * spd * dt;
     }
@@ -1214,6 +1546,26 @@ class Game {
     p.iframe = Math.max(0, p.iframe - dt);
     p.spawnT = Math.max(0, p.spawnT - dt);
     if (d.regen) p.hp = Math.min(p.maxHp, p.hp + d.regen * dt);
+    // 陷阱区
+    for (const h of this.hazards) {
+      if (dist2(p.x, p.y, h.x, h.y) < h.r * h.r) { this.hurtPlayer(6); break; }
+    }
+    // 宝箱
+    if (this.chest && !this.chest.opened && dist2(p.x, p.y, this.chest.x, this.chest.y) < 50 * 50) {
+      this.chest.opened = true;
+      const r = Math.random();
+      if (r < 0.5) {
+        const sid = this.rollStone();
+        p.stones[p.weapon] = sid;
+        this.toast('宝箱：技能石「' + CFG.stones[sid].name + '」已嵌入');
+      } else if (r < 0.8) {
+        p.energy += 60;
+        this.toast('宝箱：能量 +60');
+      } else {
+        p.hp = Math.min(p.maxHp, p.hp + 40);
+        this.toast('宝箱：生命 +40');
+      }
+    }
 
     // 瞄准方向（触控摇杆优先）
     if (this.touchActive && this.touch.aiming) {
@@ -1226,30 +1578,33 @@ class Game {
     // 攻击
     p.fireT -= dt;
     p.meleeCd = Math.max(0, p.meleeCd - dt);
+    const wp = p.weapon ? CFG.weapons[p.weapon] : null;
     if (fire && p.fireT <= 0) {
-      if (p.weapon === 'hammer') {
+      if (!wp || wp.melee) {
+        const cd = wp ? wp.cd : (CFG.unarmed.cd / (1 + (this.derived().unarmedRate || 0)));
         if (p.meleeCd <= 0) {
-          p.meleeCd = CFG.weapons.hammer.cd;
-          this.tryMelee();
+          p.meleeCd = cd;
+          if (wp) this.tryMelee(p.weapon); else this.tryUnarmed();
         }
       } else {
-        const interval = CFG.gun.interval / (1 + (d.fireRate || 0) + this.levelStats.fireRate) * (this.frenzyT > 0 ? 0.6 : 1);
+        const interval = wp.interval / (1 + (d.fireRate || 0) + this.levelStats.fireRate) * (this.frenzyT > 0 ? 0.6 : 1);
         p.fireT = interval;
-        let count = 1 + (d.shots || 0);
-        let spreadBase = CFG.gun.spread * (1 + (d.spread || 0));
+        let count = (wp.pellets || 1) + (d.shots || 0);
+        let spreadBase = (wp.spread || 0.05) * (1 + (d.spread || 0));
         if (d.pellets) { count = d.pellets; spreadBase = 0.35; }
         for (let s = 0; s < count; s++) {
           const off = count > 1 ? (s - (count - 1) / 2) * (d.pellets ? 0.14 : 0.08) : 0;
           const a = p.face + off + rand(-spreadBase, spreadBase);
-          const stone = p.stones.pistol;
+          const stone = p.stones[p.weapon];
           const pr = p.r * (p.scale || 1);
           this.bullets.push({
             x: p.x + Math.cos(p.face) * (pr + 6),
             y: p.y + Math.sin(p.face) * (pr + 6),
-            vx: Math.cos(a) * CFG.gun.speed * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed),
-            vy: Math.sin(a) * CFG.gun.speed * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed),
-            r: CFG.gun.r + (d.bulletSize || 0), dmg: CFG.gun.dmg, t: 0,
-            pierce: d.pierce || 0, lastHit: null, bounce: d.bounce || 0,
+            vx: Math.cos(a) * wp.speed * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed),
+            vy: Math.sin(a) * wp.speed * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed),
+            r: (wp.r || 4) + (d.bulletSize || 0), dmg: wp.dmg, t: 0,
+            pierce: (wp.pierce || 0) + (d.pierce || 0), lastHit: null, bounce: d.bounce || 0,
+            explode: wp.explode || 0, homing: !!wp.homing,
             color: stone ? CFG.stones[stone].color : null,
           });
         }
@@ -1282,7 +1637,8 @@ class Game {
     // 门（撤离 / 推进 / 结算 / 无尽）
     if (this.roomState === 'clear') {
       const def = CFG.rooms[this.roomIdx];
-      const topDoor = (def && def.staging) || (this.endless && this.roomIdx >= CFG.rooms.length - 1);
+      const preBossWave = this.endless && this.endlessWave > 0 && this.endlessWave % 10 === 9;
+      const topDoor = (def && def.staging) || preBossWave;
       if (topDoor && p.y < 40 && Math.abs(p.x - CFG.roomW / 2) < 60) {
         this.openExtractChoice();
         return;
@@ -1295,7 +1651,13 @@ class Game {
         } else {
           const next = CFG.rooms[this.roomIdx + 1];
           if (!next || next.extract) {
-            this.finishRun('clear');
+            if (this.endless) {
+              this.state = 'transition';
+              this.fadeMode = 'out';
+              this.nextIsEndless = true;
+            } else {
+              this.finishRun('clear');
+            }
           } else {
             this.state = 'transition';
             this.fadeMode = 'out';
@@ -1353,7 +1715,7 @@ class Game {
           else { vx = -ny * e.speed * 0.5; vy = nx * e.speed * 0.5; }
           e.fireT -= dt;
           if (e.fireT <= 0 && d < 660) {
-            e.fireT = CFG.boss.fireCd;
+            e.fireT = CFG.boss.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
             const a = Math.atan2(ny, nx);
             this.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * CFG.boss.bulletSpeed, vy: Math.sin(a) * CFG.boss.bulletSpeed, r: 6, dmg: e.dmg, color: '#7cf2c8', t: 0 });
           }
@@ -1370,7 +1732,7 @@ class Game {
         else { vx = -ny * e.speed * 0.55; vy = nx * e.speed * 0.55; }  // 侧移
         e.fireT -= dt;
         if (e.fireT <= 0 && d < 620) {
-          e.fireT = CFG.enemies.shooter.fireCd;
+          e.fireT = CFG.enemies.shooter.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
           const a = Math.atan2(ny, nx);
           this.ebullets.push({
             x: e.x, y: e.y, vx: Math.cos(a) * CFG.enemies.shooter.bulletSpeed,
@@ -1420,6 +1782,22 @@ class Game {
     const p = this.player;
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
+      if (b.homing && this.enemies.length) {
+        let best = null, bd = Infinity;
+        for (const e of this.enemies) {
+          const dd = dist2(b.x, b.y, e.x, e.y);
+          if (dd < bd) { bd = dd; best = e; }
+        }
+        if (best && bd < 500 * 500) {
+          const spd = Math.hypot(b.vx, b.vy) || 1;
+          let da = Math.atan2(best.y - b.y, best.x - b.x) - Math.atan2(b.vy, b.vx);
+          while (da > Math.PI) da -= TAU;
+          while (da < -Math.PI) da += TAU;
+          const na = Math.atan2(b.vy, b.vx) + clamp(da, -3 * dt, 3 * dt);
+          b.vx = Math.cos(na) * spd;
+          b.vy = Math.sin(na) * spd;
+        }
+      }
       b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
       if (b.x < 0 || b.x > CFG.roomW || b.y < 0 || b.y > CFG.roomH) {
         if (b.bounce > 0) {
@@ -1439,8 +1817,9 @@ class Game {
         const e = this.enemies[j];
         if (e === b.lastHit) continue;
         if (dist2(b.x, b.y, e.x, e.y) < (e.r + b.r) * (e.r + b.r)) {
-          const stone = this.player.stones.pistol;
+          const stone = this.player.stones[this.player.weapon];
           this.damageEnemy(e, b.dmg, stone);
+          if (b.explode) this.aoeDamage(b.x, b.y, 70, b.explode);
           const d2 = this.derived();
           if (d2.split) {
             for (let s = 0; s < d2.split; s++) {
@@ -1481,13 +1860,10 @@ class Game {
           p.hp = Math.min(p.maxHp, p.hp + k.heal);
           this.spawnRing(k.x, k.y, '#3fd6a0');
         } else if (k.kind === 'weapon') {
-          if (p.weapons.length >= 2 || p.weapons.includes(k.wid)) {
-            p.energy += 10;
-            this.toast('已拥有该武器，转化能量 +10');
-          } else {
-            p.weapons.push(k.wid);
-            p.weapon = k.wid;
-            this.toast('获得武器「' + CFG.weapons[k.wid].name + '」（Q 切换）');
+          if (k.t < 1.2) { continue; }   // 丢弃后短暂不可拾取
+          if (this.pendingWeapons.length < 2) {
+            this.pendingWeapons.push(k.wid);
+            this.toast('拾取武器：' + CFG.weapons[k.wid].name + '（房间结束后选择）');
           }
           this.spawnRing(k.x, k.y, '#e0a14a');
         } else if (k.kind === 'stone') {
@@ -1504,6 +1880,36 @@ class Game {
     if (this.roomState === 'fight' && this.enemies.length === 0) {
       this.roomState = 'clear';
       this.clearBanner = 1.4;
+      // 波次结束：结算本房间掉落的武器
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const k = this.pickups[i];
+        if (k.kind === 'weapon' && k.fromEnemy) {
+          this.pendingWeapons.push(k.wid);
+          this.pickups.splice(i, 1);
+        }
+      }
+      if (this.pendingWeapons.length) this.openWeaponReward();
+    }
+  }
+
+  openWeaponReward() {
+    if (this.state !== 'playing' && this.state !== 'clear') return;
+    const wid = this.pendingWeapons.shift();
+    if (!wid) return;
+    const p = this.player;
+    if (p.weapons.includes(wid)) {
+      p.energy += 10;
+      this.toast('已拥有该武器，转化能量 +10');
+      if (this.pendingWeapons.length) this.openWeaponReward();
+      return;
+    }
+    if (p.weapons.length < 2) {
+      p.weapons.push(wid);
+      p.weapon = wid;
+      this.toast('获得武器「' + CFG.weapons[wid].name + '」（Q 切换）');
+      if (this.pendingWeapons.length) this.openWeaponReward();
+    } else {
+      this.openWeaponChoice(wid);
     }
   }
 
@@ -1612,13 +2018,43 @@ class Game {
       c.fillText('撤离（提前结算）', cx, 32);
       c.fillText('→ 挑战投影 Boss', CFG.door.x - 46, CFG.door.y0 - 16);
     }
-    if (this.endless && this.roomIdx >= CFG.rooms.length - 1) {
+    if (this.endless && this.endlessWave > 0 && this.endlessWave % 10 === 9) {
       const cx = CFG.roomW / 2;
       c.fillStyle = this.roomState === 'clear' ? 'rgba(124,242,200,0.85)' : 'rgba(224,91,74,0.75)';
       c.fillRect(cx - 50, 0, 100, 8);
       c.font = 'bold 13px "Microsoft YaHei"';
       c.textAlign = 'center'; c.fillStyle = '#c9cdf2';
       c.fillText('撤离（结算）', cx, 32);
+    }
+    // 商店摊位 / 宝箱 / 陷阱区
+    if (this.shop) {
+      c.fillStyle = '#e0a14a';
+      c.fillRect(this.shop.x - 40, this.shop.y - 30, 80, 60);
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+      c.strokeRect(this.shop.x - 40, this.shop.y - 30, 80, 60);
+      c.font = 'bold 16px "Microsoft YaHei"'; c.textAlign = 'center'; c.fillStyle = '#0d0f1a';
+      c.fillText('商店', this.shop.x, this.shop.y + 6);
+      if (this.state === 'playing') {
+        c.fillStyle = '#c9cdf2';
+        c.fillText('按 E 交易', this.shop.x, this.shop.y + 54);
+      }
+    }
+    if (this.chest) {
+      c.fillStyle = this.chest.opened ? '#55586a' : '#c9a227';
+      c.fillRect(this.chest.x - 22, this.chest.y - 18, 44, 36);
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+      c.strokeRect(this.chest.x - 22, this.chest.y - 18, 44, 36);
+      c.fillStyle = this.chest.opened ? '#888' : '#5a4a12';
+      c.fillRect(this.chest.x - 4, this.chest.y - 6, 8, 8);
+      c.font = 'bold 12px "Microsoft YaHei"'; c.textAlign = 'center';
+      c.fillStyle = '#c9cdf2';
+      c.fillText(this.chest.opened ? '已开启' : '靠近开启', this.chest.x, this.chest.y + 44);
+    }
+    for (const h of this.hazards) {
+      c.fillStyle = 'rgba(224,91,74,0.22)';
+      c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(224,91,74,0.5)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.stroke();
     }
     // Boss 血条
     const boss = this.enemies.find(e => e.type === 'boss');
@@ -1835,7 +2271,8 @@ class Game {
       : ratio > 0.25 ? 'linear-gradient(90deg,#e0a14a,#f2d47c)' : 'linear-gradient(90deg,#e05b4a,#ff8a6a)';
     hpTxt.textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
     info.textContent = (this.endless ? '无尽·第' + Math.max(1, this.endlessWave) + '波 · ' : '') +
-      `房间 ${this.roomIdx + 1}/${CFG.rooms.length} · 击杀 ${this.kills}`;
+      `房间 ${this.roomIdx + 1}/${CFG.rooms.length} · 击杀 ${this.kills}` +
+      (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '');
     const eb = document.getElementById('energy');
     if (eb) eb.textContent = '能量 ' + p.energy + ' · 汇能聚变 ' + p.converges.length;
     const xpEl = document.getElementById('xp');
@@ -1853,8 +2290,12 @@ class Game {
     const lb = document.getElementById('loadout');
     if (lb) {
       const w = CFG.weapons[p.weapon];
-      const s = p.stones[p.weapon];
-      lb.textContent = '武器：' + w.name + (s ? ' × 技能石「' + CFG.stones[s].name + '」' : '（无技能石）') + ' ｜ Q 切换（' + p.weapons.length + ' 把）';
+      if (!w) {
+        lb.textContent = '空手 · 拳脚（无武器流派）｜ G 丢弃 / Q 切换';
+      } else {
+        const s = p.stones[p.weapon];
+        lb.textContent = '武器：' + w.name + (s ? ' × 技能石「' + CFG.stones[s].name + '」' : '（无技能石）') + ' ｜ Q 切换（' + p.weapons.length + ' 把）｜ G 丢弃';
+      }
     }
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'victory') {

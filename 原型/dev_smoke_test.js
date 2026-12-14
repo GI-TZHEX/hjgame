@@ -68,6 +68,12 @@ const els = {
   btnSwap: { addEventListener: noop },
   btnInteract: { addEventListener: noop },
   btnPause: { addEventListener: noop },
+  affixPanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
+  affixSkip: { addEventListener: noop },
+  shopPanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
+  shopClose: { addEventListener: noop },
+  weaponPanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
+  btnDrop: { addEventListener: noop },
 };
 let rafCb = null;
 let domReady = null;
@@ -169,7 +175,7 @@ g.spawnRoom();
 const elite = g.enemies.find(e => e.type === 'elite');
 if (!elite) { console.error('FAIL: elite spawn'); process.exit(1); }
 console.log('ELITE_OK hp=' + elite.hp);
-g.roomIdx = 7;
+g.roomIdx = 9;
 g.spawnRoom();
 const boss = g.enemies.find(e => e.type === 'boss');
 if (!boss) { console.error('FAIL: boss spawn'); process.exit(1); }
@@ -181,7 +187,7 @@ if (g.roomState !== 'clear') { console.error('FAIL: room clear after boss'); pro
 console.log('BOSS_OK roomState=' + g.roomState);
 // 通关结算
 g.finishRun('clear');
-if (g.state !== 'victory' || g.runStability !== 21) { console.error('FAIL: finish run pts=' + g.runStability); process.exit(1); }
+if (g.state !== 'victory' || g.runStability !== 25) { console.error('FAIL: finish run pts=' + g.runStability); process.exit(1); }
 console.log('RUN_OK pts=' + g.runStability + ' total=' + g.loadSave().stability);
 // 天赋树 30 层：链式解锁
 g.buyTalent('a1');
@@ -339,7 +345,7 @@ sv.talents = sv.talents || {};
 sv.talents.a10 = 1; sv.talents.b10 = 1; sv.talents.c10 = 1;
 g.saveGame(sv);
 g.reset();
-g.roomIdx = 7;
+g.roomIdx = 9;
 g.spawnRoom();
 const boss2 = g.enemies.find(e => e.type === 'boss');
 if (!boss2 || boss2.maxHp > 201 || boss2.maxHp >= 400) { console.error('FAIL: firstBossExecute hp=' + (boss2 ? boss2.maxHp : 'none')); process.exit(1); }
@@ -372,6 +378,134 @@ g.updatePlayer(0.5);
 if (g.player.x <= px0) { console.error('FAIL: touch move'); process.exit(1); }
 if (g.bullets.length === 0) { console.error('FAIL: touch fire'); process.exit(1); }
 console.log('TOUCH_OK x=' + g.player.x.toFixed(0) + ' bullets=' + g.bullets.length);
+
+// 敌人词条系统
+g.reset();
+g.roomIdx = 0;
+g.spawnRoom(true);
+if (g.state !== 'affix' || g.affixOptions.length !== 3) { console.error('FAIL: affix open'); process.exit(1); }
+if (new Set(g.affixOptions.map(a => a.name)).size !== 3) { console.error('FAIL: affix distinct'); process.exit(1); }
+g.skipAffix();
+if (g.state !== 'playing' || g.roomFx !== null) { console.error('FAIL: affix skip'); process.exit(1); }
+g.roomIdx = 0;
+g.spawnRoom(true);
+g.chooseAffix(0);
+if (g.state !== 'playing' || !g.roomFx || !g.roomAffixName) { console.error('FAIL: affix choose'); process.exit(1); }
+console.log('AFFIX_OK pick=' + g.roomAffixName);
+
+// 武器体系：切换
+g.reset();
+g.player.weapons = ['pistol', 'shotgun'];
+g.player.weapon = 'pistol';
+g.swapWeapon();
+if (g.player.weapon !== 'shotgun') { console.error('FAIL: swap'); process.exit(1); }
+console.log('SWAP_OK ' + g.player.weapon);
+
+// 商店房
+g.reset();
+g.roomIdx = 7;
+g.spawnRoom();
+if (!g.shop) { console.error('FAIL: shop spawn'); process.exit(1); }
+g.player.energy = 100;
+g.openShop();
+if (g.state !== 'shop' || g.shopOffers.length !== 3) { console.error('FAIL: shop open'); process.exit(1); }
+g.buyShop(1);
+if (g.player.energy !== 80 || !g.shopOffers[1].sold) { console.error('FAIL: shop buy'); process.exit(1); }
+g.closeShop();
+console.log('SHOP_OK energy=' + g.player.energy);
+
+// 宝箱房
+g.reset();
+g.roomIdx = 5;
+g.spawnRoom();
+if (!g.chest) { console.error('FAIL: chest spawn'); process.exit(1); }
+g.player.x = g.chest.x; g.player.y = g.chest.y;
+g.updatePlayer(0.016);
+if (!g.chest.opened) { console.error('FAIL: chest open'); process.exit(1); }
+console.log('CHEST_OK');
+
+// 陷阱房
+g.reset();
+g.roomIdx = 6;
+g.spawnRoom();
+if (!g.hazards || g.hazards.length !== 3 || g.enemies.length === 0) { console.error('FAIL: hazard room'); process.exit(1); }
+const hp0 = g.player.hp;
+g.player.x = g.hazards[0].x; g.player.y = g.hazards[0].y;
+g.updatePlayer(0.016);
+if (g.player.hp >= hp0) { console.error('FAIL: hazard damage'); process.exit(1); }
+console.log('HAZARD_OK hp=' + g.player.hp.toFixed(1));
+
+// 无武器流派（拳脚）
+g.reset();
+g.enemies = [];
+const ue = g.makeEnemy('chaser', 150, 340, null);
+g.enemies.push(ue);
+g.player.weapons = [];
+g.player.weapon = null;
+const uhp = ue.hp;
+g.tryUnarmed();
+if (ue.hp >= uhp) { console.error('FAIL: unarmed'); process.exit(1); }
+console.log('UNARMED_OK hp=' + ue.hp.toFixed(1));
+
+// 丢弃武器
+g.reset();
+g.player.weapons = ['pistol', 'shotgun'];
+g.player.weapon = 'pistol';
+g.dropWeapon();
+if (g.player.weapons.length !== 1 || g.player.weapon !== 'shotgun') { console.error('FAIL: drop weapon'); process.exit(1); }
+console.log('DROP_OK');
+
+// 满栏拾取选择
+g.reset();
+g.player.weapons = ['pistol', 'shotgun'];
+g.openWeaponChoice('sniper');
+if (g.state !== 'weaponChoice') { console.error('FAIL: weapon choice open'); process.exit(1); }
+g.chooseWeaponSlot(0);
+if (g.state !== 'playing' || g.player.weapons[0] !== 'sniper') { console.error('FAIL: weapon choice'); process.exit(1); }
+console.log('WCHOICE_OK');
+
+// 无尽继续不重开（Boss 门 → 无尽波，聚变保留）
+g.endless = true;
+g.reset();
+g.roomIdx = 9;
+g.roomState = 'clear';
+g.player.weapons = ['pistol'];
+g.player.converges = [{ fx: { move: 0.1 } }];
+g.player.x = 1175; g.player.y = 340;
+g.updatePlayer(0.016);
+if (g.state !== 'transition' || g.nextIsEndless !== true) { console.error('FAIL: endless continue state=' + g.state); process.exit(1); }
+for (let i = 0; i < 30; i++) g.update(0.1);
+if (g.state === 'affix') g.skipAffix();
+if (g.state !== 'playing' || g.endlessWave < 1) { console.error('FAIL: endless wave=' + g.endlessWave + ' state=' + g.state); process.exit(1); }
+if (g.player.converges.length !== 1) { console.error('FAIL: converges cleared'); process.exit(1); }
+console.log('ENDLESS_KEEP_OK wave=' + g.endlessWave);
+g.endless = false;
+
+// 波次结束后发放武器（每房限 1）
+g.reset();
+g.roomIdx = 0;
+g.spawnRoom();
+g.enemies = [];
+g.pendingWeapons = ['sniper'];
+g.checkRoomState();
+if (!g.player.weapons.includes('sniper')) { console.error('FAIL: weapon reward'); process.exit(1); }
+console.log('WREWARD_OK weapons=' + g.player.weapons.join(','));
+
+// 撤离门只在 Boss 房前（无尽：第 9 波）
+g.endless = true;
+g.reset();
+g.roomIdx = 10;
+g.endlessWave = 8;
+g.roomState = 'clear';
+g.player.x = 600; g.player.y = 20;
+g.updatePlayer(0.016);
+if (g.state === 'choice') { console.error('FAIL: extract door too early'); process.exit(1); }
+g.endlessWave = 9;
+g.updatePlayer(0.016);
+if (g.state !== 'choice') { console.error('FAIL: pre-boss extract missing state=' + g.state); process.exit(1); }
+g.chooseContinue();
+console.log('EXTRACTGATE_OK');
+g.endless = false;
 g.touch.aiming = false;
 g.touch.moveVec = { x: 0, y: 0 };
 g.touchActive = false;

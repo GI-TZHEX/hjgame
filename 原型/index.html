@@ -80,6 +80,35 @@
       <button id="extractBtn">撤离结算</button>
     </div>
   </div>
+  <div id="affixPanel">
+    <h2>敌人词条</h2>
+    <p class="altar-sub">本房间词条：可选增益或风险，也可跳过（跳过无任何效果）</p>
+    <div id="affixCards">
+      <div class="card" data-i="0"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+    <div class="talentActions"><button id="affixSkip">跳过</button></div>
+  </div>
+  <div id="weaponPanel">
+    <h2 id="weaponNew">获得新武器</h2>
+    <p class="altar-sub">武器栏已满：选择要替换的武器，或放弃</p>
+    <div id="weaponCards">
+      <div class="card" data-i="0"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+  </div>
+  <div id="shopPanel">
+    <h2>商店</h2>
+    <p id="shopEnergy" class="altar-sub">能量：0</p>
+    <div id="shopCards">
+      <div class="card" data-i="0"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+      <div class="card" data-i="1"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+      <div class="card" data-i="2"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+    </div>
+    <div class="talentActions"><button id="shopClose">离开</button></div>
+  </div>
   <div id="consolePanel">
     <div class="console-title">调试控制台</div>
     <button id="cEnergy">能量+50</button>
@@ -91,6 +120,7 @@
   <div id="touchUI">
     <button id="btnDash">闪</button>
     <button id="btnSwap">切</button>
+    <button id="btnDrop">丢</button>
     <button id="btnInteract">互</button>
     <button id="btnPause">停</button>
   </div>

@@ -71,6 +71,18 @@ canvas { display: block; background: #14172a; border: 1px solid #2c3052; touch-a
 #extractPanel .altar-sub { margin: 0; }
 #continueBtn { border-color: #7cf2c8 !important; color: #7cf2c8 !important; }
 
+#affixPanel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 800px; padding: 22px 26px; background: rgba(14, 16, 32, 0.96); border: 1px solid #4a4f7d; border-radius: 10px; display: none; flex-direction: column; gap: 14px; color: #e8ecff; z-index: 6; }
+#affixPanel h2 { text-align: center; color: #e0a14a; letter-spacing: 2px; font-size: 22px; }
+#affixCards { display: flex; gap: 14px; }
+
+#shopPanel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 800px; padding: 22px 26px; background: rgba(14, 16, 32, 0.96); border: 1px solid #4a4f7d; border-radius: 10px; display: none; flex-direction: column; gap: 14px; color: #e8ecff; z-index: 6; }
+#shopPanel h2 { text-align: center; color: #e0a14a; letter-spacing: 2px; font-size: 22px; }
+#shopCards { display: flex; gap: 14px; }
+
+#weaponPanel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 800px; padding: 22px 26px; background: rgba(14, 16, 32, 0.96); border: 1px solid #4a4f7d; border-radius: 10px; display: none; flex-direction: column; gap: 14px; color: #e8ecff; z-index: 6; }
+#weaponPanel h2 { text-align: center; color: #e0a14a; letter-spacing: 2px; font-size: 22px; }
+#weaponCards { display: flex; gap: 14px; }
+
 #touchUI { position: absolute; right: 14px; bottom: 230px; display: none; flex-direction: column; gap: 10px; z-index: 3; pointer-events: auto; }
 #touchUI button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid #4a4f7d; background: rgba(20, 23, 42, 0.85); color: #e8ecff; font-size: 16px; cursor: pointer; touch-action: manipulation; }
 #touchUI button:active { background: #7cf2c8; color: #0d0f1a; }

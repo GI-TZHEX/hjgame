@@ -3,6 +3,8 @@
 > 本文件随 git 仓库一起克隆，供 Mac 上的 DSH 或本人照着执行。
 > 目标：把 `汇界原型` 项目 + 「每日简报」自动化完整迁到 Mac。
 
+> **当前迁移包**：`汇界项目_Mac迁移_V0.18_20261216.zip`（内容：`原型/`、`设定集/` 全部文档、`生图工作流/`、`发布/README.md`、本文件；不含 `.git` 与 `设定集/废案` 大文件）。完整仓库（含历史与废案）地址：https://github.com/GI-TZHEX/hjgame
+
 ## 前置
 
 - macOS，已装 **DSH**（DeepSeek Harness）并启用飞书插件
@@ -16,8 +18,8 @@
 ### ① 拉代码（二选一）
 
 ```bash
-# A：从远程克隆（需先把本仓库推到 GitHub）
-git clone https://github.com/GI-TZHEX/<仓库名>.git ~/projects/games
+# A：从远程克隆（仓库已推送）
+git clone https://github.com/GI-TZHEX/hjgame.git ~/projects/games
 
 # B：直接把整个含 .git 的文件夹拷到 Mac
 # （拷贝后：cd 到该目录即可）

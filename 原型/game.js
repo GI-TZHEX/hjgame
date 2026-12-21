@@ -440,6 +440,8 @@ class Game {
     this.pickups = [];
     this.particles = [];
     this.meleeFx = [];
+    this.floaters = [];
+    this.shake = 0;
     this.roomState = 'fight';     // fight | clear
     this.state = 'playing';
     this.fade = 1; this.fadeMode = 'in';
@@ -712,6 +714,8 @@ class Game {
       dm *= (1 + d.berserk);
     }
     e.hp -= dm; e.hurtT = 0.12;
+    this.floaters.push({ x: e.x + rand(-10, 10), y: e.y - e.r - 2, vy: -55, life: 0.55, maxLife: 0.55, text: String(Math.max(1, Math.round(dm))), color: stone ? '#ffd27c' : '#ffffff', size: dm >= 25 ? 18 : 13 });
+    if (dm >= 25) this.shake = Math.max(this.shake, 4);
     this.spawnSpark(e.x, e.y, '#fff2b0');
     if ((d.leech || 0) > 0) p.hp = Math.min(p.maxHp, p.hp + dm * d.leech);
     if ((d.chain || 0) > 0) this.chainLightning(e, d.chain);
@@ -1353,6 +1357,7 @@ class Game {
     const d = this.derived();
     p.hp -= dmg * (1 - Math.min(0.8, d.dr || 0));
     p.iframe = 0.35;
+    this.shake = Math.max(this.shake, 8);
     this.spawnRing(p.x, p.y, '#ff6b5e');
     if (p.hp <= 0) {
       if (d.deathImmune && !this.deathImmuneUsed) {
@@ -1611,6 +1616,7 @@ class Game {
             explode: wp.explode || 0, homing: !!wp.homing,
             color: stone ? CFG.stones[stone].color : null,
           });
+          this.particles.push({ kind: 'spark', x: p.x + Math.cos(p.face) * (pr + 10), y: p.y + Math.sin(p.face) * (pr + 10), vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, life: 0.08, maxLife: 0.08, size: 3, color: '#ffe9a0' });
         }
       }
     }
@@ -1961,6 +1967,14 @@ class Game {
       q.x += q.vx * dt; q.y += q.vy * dt;
       q.vx *= 0.94; q.vy *= 0.94;
     }
+    for (let i = this.floaters.length - 1; i >= 0; i--) {
+      const f = this.floaters[i];
+      f.life -= dt;
+      if (f.life <= 0) { this.floaters.splice(i, 1); continue; }
+      f.y += f.vy * dt;
+      f.vy *= 0.96;
+    }
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 40);
   }
 
   /* ---------- 渲染 ---------- */
@@ -1982,11 +1996,29 @@ class Game {
     const c = this.ctx;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, CFG.W, CFG.H);
+    const sh = this.shake || 0;
+    if (sh > 0) c.translate(rand(-sh, sh), rand(-sh, sh));
     const s = CFG.squash;
     c.save();
     c.scale(1, s);
     this.renderWorld(c, s);
     c.restore();
+    // 伤害数字（屏幕空间绘制，避免被压扁）
+    for (const f of this.floaters) {
+      const a = Math.max(0, f.life / f.maxLife);
+      c.globalAlpha = a;
+      c.font = 'bold ' + f.size + 'px "Microsoft YaHei"';
+      c.textAlign = 'center';
+      c.fillStyle = f.color;
+      c.fillText(f.text, f.x, f.y * s);
+    }
+    c.globalAlpha = 1;
+    // 暗角
+    const vg = c.createRadialGradient(CFG.W / 2, CFG.H / 2, CFG.H * 0.35, CFG.W / 2, CFG.H / 2, CFG.W * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+    c.fillStyle = vg;
+    c.fillRect(0, 0, CFG.W, CFG.H);
     this.renderTouchUI(c);
     // HUD 文本由 DOM 承担；画布内画过渡遮罩
     if (this.fade > 0) {
@@ -2008,11 +2040,14 @@ class Game {
   }
 
   renderWorld(c, s) {
-    // 地板
-    c.fillStyle = '#171a2e';
+    // 地板（径向渐变）
+    const fg = c.createRadialGradient(CFG.roomW / 2, CFG.roomH / 2, 80, CFG.roomW / 2, CFG.roomH / 2, CFG.roomW * 0.7);
+    fg.addColorStop(0, '#20264a');
+    fg.addColorStop(1, '#12152a');
+    c.fillStyle = fg;
     c.fillRect(0, 0, CFG.roomW, CFG.roomH);
     // 斜网格
-    c.strokeStyle = 'rgba(90,100,150,0.18)';
+    c.strokeStyle = 'rgba(100,112,170,0.16)';
     c.lineWidth = 1;
     for (let x = 0; x <= CFG.roomW; x += 80) {
       c.beginPath(); c.moveTo(x, 0); c.lineTo(x - 60, CFG.roomH); c.stroke();
@@ -2020,13 +2055,18 @@ class Game {
     for (let y = 0; y <= CFG.roomH + 60; y += 80) {
       c.beginPath(); c.moveTo(0, y); c.lineTo(CFG.roomW, y - 60); c.stroke();
     }
-    // 房间边框
-    c.strokeStyle = '#3a3f6b'; c.lineWidth = 4;
+    // 房间边框 + 内发光
+    c.strokeStyle = '#3a4076'; c.lineWidth = 4;
     c.strokeRect(2, 2, CFG.roomW - 4, CFG.roomH - 4);
-    // 门
+    c.strokeStyle = 'rgba(124,242,200,0.10)'; c.lineWidth = 10;
+    c.strokeRect(8, 8, CFG.roomW - 16, CFG.roomH - 16);
+    // 门（发光）
     const doorOpen = this.roomState === 'clear';
-    c.fillStyle = doorOpen ? 'rgba(124,242,200,0.85)' : 'rgba(224,91,74,0.75)';
+    const dcol = doorOpen ? 'rgba(124,242,200,0.95)' : 'rgba(224,91,74,0.9)';
+    c.fillStyle = dcol;
+    c.shadowColor = dcol; c.shadowBlur = 16;
     c.fillRect(CFG.door.x - 6, CFG.door.y0, 8, CFG.door.y1 - CFG.door.y0);
+    c.shadowBlur = 0; c.shadowColor = 'transparent';
     // 集结区：上方撤离门
     const rdef = CFG.rooms[this.roomIdx];
     if (rdef && rdef.staging) {
@@ -2107,22 +2147,30 @@ class Game {
       }
     }
 
-    // 拾取物
+    // 拾取物（浮动 + 发光）
     for (const k of this.pickups) {
+      const ky = k.y + Math.sin(this.time * 4 + k.x * 0.05) * 3;
+      c.save();
       if (k.kind === 'heal') {
+        c.shadowColor = '#3fd6a0'; c.shadowBlur = 10;
         c.fillStyle = '#3fd6a0';
-        c.beginPath(); c.arc(k.x, k.y, k.r, 0, TAU); c.fill();
+        c.beginPath(); c.arc(k.x, ky, k.r, 0, TAU); c.fill();
+        c.shadowBlur = 0;
         c.fillStyle = '#eafff6';
-        c.fillRect(k.x - 1.5, k.y - 5, 3, 10);
-        c.fillRect(k.x - 5, k.y - 1.5, 10, 3);
+        c.fillRect(k.x - 1.5, ky - 5, 3, 10);
+        c.fillRect(k.x - 5, ky - 1.5, 10, 3);
       } else {
-        c.fillStyle = k.color || '#e0a14a';
-        c.beginPath(); c.arc(k.x, k.y, k.r, 0, TAU); c.fill();
+        const col = k.color || '#e0a14a';
+        c.shadowColor = col; c.shadowBlur = 10;
+        c.fillStyle = col;
+        c.beginPath(); c.arc(k.x, ky, k.r, 0, TAU); c.fill();
+        c.shadowBlur = 0;
         c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke();
         c.font = 'bold 11px "Microsoft YaHei"';
         c.textAlign = 'center'; c.fillStyle = '#0d0f1a';
-        c.fillText(k.kind === 'weapon' ? '武' : '石', k.x, k.y + 4);
+        c.fillText(k.kind === 'weapon' ? '武' : '石', k.x, ky + 4);
       }
+      c.restore();
     }
 
     // 影子
@@ -2138,14 +2186,21 @@ class Game {
       c.strokeStyle = 'rgba(155,91,224,0.35)'; c.lineWidth = 3;
       c.beginPath(); c.arc(this.player.x, this.player.y, 110, 0, TAU); c.stroke();
     }
-    // 子弹
+    // 子弹（拖尾 + 发光）
     for (const b of this.bullets) {
-      c.fillStyle = b.color || '#fff2b0';
+      const col = b.color || '#fff2b0';
+      c.strokeStyle = col; c.lineWidth = Math.max(2, b.r * 1.1); c.globalAlpha = 0.35;
+      c.beginPath(); c.moveTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); c.lineTo(b.x, b.y); c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8;
       c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.shadowColor = 'transparent';
     }
     for (const b of this.ebullets) {
-      c.fillStyle = b.color || '#ff8a6a';
+      const col = b.color || '#ff8a6a';
+      c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 8;
       c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+      c.shadowBlur = 0; c.shadowColor = 'transparent';
     }
     // 近战挥击特效
     for (const f of this.meleeFx) {
@@ -2187,8 +2242,11 @@ class Game {
   }
 
   drawEnemy(c, e) {
+    c.shadowColor = e.type === 'elite' ? '#e0a14a' : e.type === 'boss' ? '#7cf2c8' : e.color;
+    c.shadowBlur = (e.type === 'elite' || e.type === 'boss') ? 18 : 8;
     c.fillStyle = e.hurtT > 0 ? '#ffffff' : e.color;
     c.beginPath(); c.arc(e.x, e.y, e.r, 0, TAU); c.fill();
+    c.shadowBlur = 0; c.shadowColor = 'transparent';
     c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 2;
     c.stroke();
     if (e.type === 'elite') {
@@ -2228,11 +2286,22 @@ class Game {
     }
     if (blink) c.globalAlpha = 0.4;
     const fx = Math.cos(p.face), fy = Math.sin(p.face);
-    // 人形占位：身体椭圆
+    // 冲刺残影
+    if (p.dashT > 0) {
+      c.globalAlpha = 0.25;
+      c.fillStyle = '#7cf2c8';
+      c.beginPath();
+      c.ellipse(p.x - (p.dx || 0) * pr * 2.2, p.y - (p.dy || 0) * pr * 2.2, pr * 1.1, pr * 0.8, p.face, 0, TAU);
+      c.fill();
+      c.globalAlpha = blink ? 0.4 : 1;
+    }
+    // 人形占位：身体椭圆（发光）
+    c.shadowColor = '#7cf2c8'; c.shadowBlur = 16;
     c.fillStyle = '#7cf2c8';
     c.beginPath();
     c.ellipse(p.x - fx * 3, p.y - fy * 3, pr * 1.15, pr * 0.85, p.face, 0, TAU);
     c.fill();
+    c.shadowBlur = 0; c.shadowColor = 'transparent';
     c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 2; c.stroke();
     // 头
     c.fillStyle = '#eafff6';

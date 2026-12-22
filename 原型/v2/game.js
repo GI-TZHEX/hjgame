@@ -1,4 +1,4 @@
-﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -59,6 +59,7 @@
     bindInput() {
       window.addEventListener('keydown', e => {
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+        if (e.code === 'Escape') { if (this.state === 'play') this.paused = !this.paused; return; }
         if (e.repeat) return;
         this.keys.add(e.code);
         if (e.code === 'Space') this.tryDash();
@@ -131,6 +132,7 @@
     /* ---------------- 标题 / 开局 ---------------- */
     showTitle() {
       this.state = 'title';
+      this.paused = false;
       if (this.ui.hud) this.ui.hud.style.display = 'none';
       this.player = null;
       const sc = this.ui.screen; if (!sc) return;
@@ -153,6 +155,11 @@
             <div class="wsel">${btns}</div>
             <button id="startRunBtn" class="primary">踏入汇界</button>
             <div class="meta">${meta}</div>
+            <div class="fusionDex">${D.fusions.map(f => {
+              const got = (this.save.fusions || []).includes(f.id);
+              if (got) return `<span class="fchip got" title="条件：${f.need.map(x => this.upById[x].name).join(' + ')}　—　${f.desc}">${f.name}</span>`;
+              return `<span class="fchip blind">？？</span>`;
+            }).join('')}</div>
           </div>
         </div>`;
       sc.classList.add('show');
@@ -179,7 +186,7 @@
       this.kills = 0; this.dealt = 0; this.time = 0; this.waveIdx = 0; this.waveActive = false; this.clearT = 0;
       this.fusions = {}; this.slowT = 0; this.hitStop = 0; this.shake = 0; this.flash = 0; this.hurtFlash = 0;
       this.bannerText = ''; this.bannerT = 0; this.bannerColor = '#7cf2c8';
-      this.victoryT = 0; this.won = false; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
+      this.victoryT = 0; this.won = false; this.paused = false; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
       this.safe = null; this.collapseT = 0;
       this.waveName = D.waves[0].name;
       this.calc();
@@ -1020,7 +1027,7 @@
       if (!isFinite(raw) || raw < 0) raw = 0.016;
       if (raw > 0.05) raw = 0.05;
       this.realT += raw;
-      if (this.state === 'play') this.update(raw);
+      if (this.state === 'play' && !this.paused) this.update(raw);
       this.render();
       this.updateHud();
     }
@@ -1237,6 +1244,13 @@
       if (this.slowT > 0) { c.fillStyle = 'rgba(110,160,255,0.06)'; c.fillRect(0, 0, W, H); }
       if (this.hurtFlash > 0) { c.fillStyle = `rgba(255,70,55,${this.hurtFlash * 0.55})`; c.fillRect(0, 0, W, H); }
       if (this.flash > 0) { c.fillStyle = `rgba(255,240,210,${this.flash * 0.28})`; c.fillRect(0, 0, W, H); }
+      if (this.paused) {
+        c.fillStyle = 'rgba(4,6,12,0.6)'; c.fillRect(0, 0, W, H);
+        c.textAlign = 'center';
+        c.fillStyle = '#eaf2ff'; c.font = '700 44px "Microsoft YaHei"'; c.fillText('已暂停', W / 2, H / 2 - 12);
+        c.fillStyle = '#9aa3c7'; c.font = '15px "Microsoft YaHei"'; c.fillText('按 Esc 继续', W / 2, H / 2 + 34);
+        c.fillStyle = '#6f78a0'; c.font = '13px "Microsoft YaHei"'; c.fillText('左键攻击 · 右键蓄力 · 空格闪避 · F 残响 · E 燃血', W / 2, H / 2 + 66);
+      }
       if (this.bannerT > 0) {
         const a = Math.min(1, this.bannerT / 0.35);
         c.save(); c.globalAlpha = a; c.textAlign = 'center';

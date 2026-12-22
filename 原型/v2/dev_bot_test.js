@@ -60,7 +60,7 @@ function botRun(wid) {
     frames++;
     if (g.state === 'choice') {
       const opts = g.choices;
-      const pick = opts.includes('wlvup') ? 'wlvup' : opts[Math.floor(Math.random() * opts.length)];
+      const pick = (process.argv[2] === 'random') ? opts[Math.floor(Math.random() * opts.length)] : (opts.includes('wlvup') ? 'wlvup' : opts[Math.floor(Math.random() * opts.length)]);
       g.chooseCard(pick);
       continue;
     }

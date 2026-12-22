@@ -112,3 +112,9 @@ body {
 .endBtns { margin-top: 24px; display: flex; gap: 12px; justify-content: center; }
 .ghostBtn { background: none; border: 1px solid #2c3766; color: #aab2d4; padding: 10px 26px; border-radius: 8px; cursor: pointer; font-size: 14px; letter-spacing: 2px; font-family: inherit; }
 .ghostBtn:hover { border-color: #7cf2c8; color: #7cf2c8; }
+
+/* 标题聚变图鉴 */
+.fusionDex{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;max-width:600px;}
+.fchip{font-size:11px;padding:2px 8px;border-radius:4px;letter-spacing:1px;border:1px solid #2c3766;color:#7e87ad;background:#0c1122;}
+.fchip.got{color:#ffd27c;border-color:#6a5220;background:#1d1710;}
+.fchip.blind{color:#3c456b;}

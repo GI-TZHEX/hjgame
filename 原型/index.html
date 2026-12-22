@@ -93,6 +93,22 @@
     </div>
     <div class="talentActions"><button id="affixSkip">跳过</button></div>
   </div>
+  <div id="ultPanel">
+    <h2>大招强化 · 三选一</h2>
+    <p class="altar-sub">本局风格：<span id="ultStyleLabel">—</span> · 选择一项永久强化（满槽后按 F 释放大招）</p>
+    <div id="ultCards">
+      <div class="card" data-i="0"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+    <div class="talentActions"><button id="ultSkip">放弃本次强化</button></div>
+  </div>
+  <div id="reforgePanel">
+    <h2>重铸房 · 重随大招强化</h2>
+    <p class="altar-sub">点击「重随」把已选的强化换成同风格的另一项</p>
+    <div id="reforgeList"></div>
+    <div class="talentActions"><button id="reforgeClose">完成离开</button></div>
+  </div>
   <div id="weaponPanel">
     <h2 id="weaponNew">获得新武器</h2>
     <p class="altar-sub">武器栏已满：选择要替换的武器，或放弃</p>
@@ -124,6 +140,7 @@
     <button id="btnDash">闪</button>
     <button id="btnSwap">切</button>
     <button id="btnDrop">丢</button>
+    <button id="btnUlt">大</button>
     <button id="btnInteract">互</button>
     <button id="btnPause">停</button>
   </div>

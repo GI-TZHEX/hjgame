@@ -78,6 +78,11 @@ const els = {
   modePick: { style: {} },
   menuMain: { style: {} },
   menuProfile: { textContent: '' },
+  ultPanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
+  ultSkip: { addEventListener: noop },
+  btnUlt: { addEventListener: noop },
+  reforgePanel: { style: {}, querySelector: () => ({ innerHTML: '' }), addEventListener: noop },
+  reforgeClose: { addEventListener: noop },
 };
 let rafCb = null;
 let domReady = null;
@@ -180,7 +185,7 @@ g.spawnRoom();
 const elite = g.enemies.find(e => e.type === 'elite');
 if (!elite) { console.error('FAIL: elite spawn'); process.exit(1); }
 console.log('ELITE_OK hp=' + elite.hp);
-g.roomIdx = 9;
+g.roomIdx = 10;
 g.spawnRoom();
 const boss = g.enemies.find(e => e.type === 'boss');
 if (!boss) { console.error('FAIL: boss spawn'); process.exit(1); }
@@ -192,7 +197,7 @@ if (g.roomState !== 'clear') { console.error('FAIL: room clear after boss'); pro
 console.log('BOSS_OK roomState=' + g.roomState);
 // 通关结算
 g.finishRun('clear');
-if (g.state !== 'victory' || g.runStability !== 25) { console.error('FAIL: finish run pts=' + g.runStability); process.exit(1); }
+if (g.state !== 'victory' || g.runStability !== 27) { console.error('FAIL: finish run pts=' + g.runStability); process.exit(1); }
 console.log('RUN_OK pts=' + g.runStability + ' total=' + g.loadSave().stability);
 // 天赋树 30 层：链式解锁
 g.buyTalent('a1');
@@ -352,7 +357,7 @@ sv.talents = sv.talents || {};
 sv.talents.a10 = 1; sv.talents.b10 = 1; sv.talents.c10 = 1;
 g.saveGame(sv);
 g.reset();
-g.roomIdx = 9;
+g.roomIdx = 10;
 g.spawnRoom();
 const boss2 = g.enemies.find(e => e.type === 'boss');
 if (!boss2 || boss2.maxHp > 201 || boss2.maxHp >= 400) { console.error('FAIL: firstBossExecute hp=' + (boss2 ? boss2.maxHp : 'none')); process.exit(1); }
@@ -475,7 +480,7 @@ console.log('WCHOICE_OK');
 // 无尽继续不重开（Boss 门 → 无尽波，聚变保留）
 g.endless = true;
 g.reset();
-g.roomIdx = 9;
+g.roomIdx = 10;
 g.roomState = 'clear';
 g.player.weapons = ['pistol'];
 g.player.converges = [{ fx: { move: 0.1 } }];
@@ -632,3 +637,60 @@ const lv0 = g.loadSave().level || 1;
 g.grantMetaXp(500);
 if (!(g.loadSave().level > lv0)) { console.error('FAIL: meta level'); process.exit(1); }
 console.log('META_LEVEL_OK level=' + g.loadSave().level);
+
+// ===== 大招系统 =====
+g.reset();
+g.killDists = [100, 120, 140, 160, 180, 200, 220, 240];
+g.ultCharge = 99;
+g.addUltCharge(1);
+if (g.state !== 'ultChoice' || g.ultStyle !== 'bruiser' || g.ultOptions.length !== 3) { console.error('FAIL: ult choice open'); process.exit(1); }
+g.chooseUltEnh(0);
+if (g.state !== 'playing' || !g.ultReady) { console.error('FAIL: ult choose'); process.exit(1); }
+g.player.weapon = 'pistol'; g.player.stones.pistol = 'thunder'; g.player.weapons = ['pistol'];
+g.enemies = [g.makeEnemy('chaser', 400, 340, null)];
+g.ultCharge = 100;
+g.castUlt();
+if (g.ultCharge !== 0 || g.bullets.length === 0) { console.error('FAIL: ult cast'); process.exit(1); }
+console.log('ULT_OK style=' + g.ultStyle);
+
+// 技巧风格 + 32 套大招名称
+g.reset();
+g.killDists = [500, 500, 500, 500, 500, 500, 500, 500];
+g.ultCharge = 99; g.addUltCharge(1);
+if (g.ultStyle !== 'finesse') { console.error('FAIL: finesse style'); process.exit(1); }
+g.skipUltChoice();
+let ucount = 0;
+for (const w of ['pistol','smg','shotgun','sniper','staff','grenade','hammer','blade']) for (const st of ['thunder','fire','chain','frost']) { g.player.weapon = w; g.player.stones[w] = st; if (g.ultName()) ucount++; }
+if (ucount !== 32) { console.error('FAIL: ult names count'); process.exit(1); }
+console.log('ULT_NAMES_OK ' + ucount);
+
+// 重铸房
+g.reset();
+g.ultEnh = { bsplit: 1 };
+g.roomIdx = 8;
+g.spawnRoom();
+if (g.state !== 'reforge' || !g.reforge) { console.error('FAIL: reforge enter'); process.exit(1); }
+g.reforgeEnh('bsplit');
+if (g.ultEnh.bsplit || Object.keys(g.ultEnh).length !== 1) { console.error('FAIL: reforge reroll'); process.exit(1); }
+g.closeReforge();
+if (g.state !== 'playing') { console.error('FAIL: reforge close'); process.exit(1); }
+console.log('REFORGE_OK');
+
+// 附魔石 & 附魔怪
+g.reset();
+const ench = g.rollEnchant(0.9);
+if (!ench || !ench.name || !ench.fx || typeof ench.tier !== 'number') { console.error('FAIL: rollEnchant'); process.exit(1); }
+g.player.enchant = ench;
+if (Object.keys(g.derived()).length === 0) { console.error('FAIL: enchant derived'); process.exit(1); }
+g.enchanterLeft = 2; g.enchantDropped = false;
+g.player.x = 100; g.player.y = 340; g.enemies = [];
+g.spawnEnchanter();
+if (g.enemies.length !== 1 || g.enemies[0].type !== 'enchanter' || g.enchanterLeft !== 1) { console.error('FAIL: enchanter spawn'); process.exit(1); }
+g.enemies[0].escapeT = 0.001;
+g.updateEnemies(0.01);
+if (g.enemies.length !== 0 || !g.pickups.some(k => k.kind === 'enchant') || !g.enchantDropped) { console.error('FAIL: enchanter escape drop'); process.exit(1); }
+const ep = g.pickups.find(k => k.kind === 'enchant');
+g.player.x = ep.x; g.player.y = ep.y;
+g.updatePickups(0.016);
+if (!g.player.enchant) { console.error('FAIL: enchant pickup'); process.exit(1); }
+console.log('ENCHANT_OK ' + ench.tierName + ' ' + ench.name);

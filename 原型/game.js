@@ -23,6 +23,7 @@ const CFG = {
     { name: '宝箱房', treasure: true },
     { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['tank', 1], ['shooter', 1]], waves: 3 },
     { name: '商店', shop: true },
+    { name: '重铸房', reforge: true },
     { name: '集结区', staging: true },
     { name: '投影之间', boss: true },
     { name: '撤离点', extract: true },
@@ -36,6 +37,7 @@ const CFG = {
     tank:    { r: 18, hp: 130, speed: 58, dmg: 14, color: '#8a7a5a', name: '重装' },
     assassin:{ r: 11, hp: 38,  speed: 170, dmg: 12, color: '#d05be0', name: '杀手',
                dashCd: 2.6 },
+    enchanter:{ r: 15, hp: 360, speed: 150, dmg: 12, color: '#f2d47c', name: '附魔怪' },
     add:     { r: 7,  hp: 12, speed: 175, dmg: 5,  color: '#c77be8', name: '使魔' },
   },
   refreshCost: 20,        // 祭坛刷新消耗能量
@@ -116,6 +118,67 @@ const CFG = {
     grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 25, spread: 0.02, r: 5, explode: 25 },
     hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 30 },
     blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16 },
+  },
+  enchantTiers: [
+    { name: '普通', color: '#c9cdf2', affixes: 1, uniques: 0 },
+    { name: '稀有', color: '#6fb6ff', affixes: 2, uniques: 0 },
+    { name: '史诗', color: '#b580ff', affixes: 3, uniques: 0 },
+    { name: '传说', color: '#ffb347', affixes: 3, uniques: 1 },
+    { name: '超神', color: '#ff6ad5', affixes: 4, uniques: 2 },
+  ],
+  enchantAffixes: [
+    { id: 'thunder', word: '雷纹', fx: { thunderChance: 0.12, thunderDmg: 10 } },
+    { id: 'fire', word: '炎心', fx: { burnDps: 4, burnDur: 2 } },
+    { id: 'frost', word: '霜华', fx: { slowF: 0.3, slowHit: true } },
+    { id: 'chain', word: '回响', fx: { chain: 1 } },
+    { id: 'split', word: '裂变', fx: { split: 1 } },
+    { id: 'pierce', word: '穿魂', fx: { pierce: 1 } },
+    { id: 'ricochet', word: '弹返', fx: { ricochet: 1 } },
+    { id: 'leech', word: '噬血', fx: { leech: 0.04 } },
+    { id: 'boom', word: '爆裂', fx: { hitExplode: 8 } },
+    { id: 'rapid', word: '疾影', fx: { fireRate: 0.08 } },
+    { id: 'might', word: '巨力', fx: { dmg: 0.08 } },
+    { id: 'feet', word: '风足', fx: { move: 0.06 } },
+  ],
+  enchantUniques: [
+    { name: '雷罚', fx: { thunderChance: 0.2, thunderDmg: 18 } },
+    { name: '焚身', fx: { burnDps: 10, burnDur: 2.5 } },
+    { name: '裂空', fx: { split: 2 } },
+    { name: '连弹', fx: { ricochet: 2 } },
+    { name: '贯星', fx: { pierce: 2 } },
+    { name: '爆裂', fx: { hitExplode: 18 } },
+    { name: '噬魂', fx: { leech: 0.08 } },
+    { name: '霜咬', fx: { slowF: 0.45, slowHit: true } },
+    { name: '链狱', fx: { chain: 2 } },
+    { name: '齐射', fx: { shots: 1 } },
+  ],
+  ultNames: { pistol: '连珠', smg: '弹幕风暴', shotgun: '霰爆', sniper: '穿星', staff: '星陨', grenade: '赤焰洗礼', hammer: '震地', blade: '千刃' },
+  ultElNames: { thunder: '雷链', fire: '焚焰', chain: '回响', frost: '霜结' },
+  ultEnh: {
+    bruiser: [
+      { id: 'bsplit', name: '裂空', desc: '大招额外分裂出 2 个次级冲击波' },
+      { id: 'breturn', name: '回旋', desc: '大招回旋再来一次（50% 伤害）' },
+      { id: 'brange', name: '崩山', desc: '大招伤害与范围 +30%' },
+      { id: 'bzone', name: '余震', desc: '大招后地面留下 3s 灼烧' },
+      { id: 'bshield', name: '铁壁', desc: '释放大招瞬间获得 1.2s 无敌' },
+      { id: 'bleech', name: '嗜血', desc: '大招回复 20% 最大生命' },
+      { id: 'bvortex', name: '吸涡', desc: '大招把 200px 内敌人拉向中心' },
+      { id: 'bexec', name: '处决', desc: '对生命<30% 的敌人追加 60% 伤害' },
+      { id: 'bhaste', name: '连携', desc: '大招后 3s 内攻速 +30%' },
+      { id: 'bstun', name: '震击', desc: '大招击退并眩晕 1.2s' },
+    ],
+    finesse: [
+      { id: 'fpierce', name: '贯穿', desc: '大招子弹穿透所有目标' },
+      { id: 'fsplit', name: '分裂', desc: '大招分叉出 2 支' },
+      { id: 'freturn', name: '回旋', desc: '大招弹道回转再打一次' },
+      { id: 'fhoming', name: '追踪', desc: '大招自动追踪敌人' },
+      { id: 'fricochet', name: '弹射', desc: '大招命中后再弹射 3 次' },
+      { id: 'fslow', name: '冰缓', desc: '大招命中减速 40% / 2s' },
+      { id: 'fvolley', name: '齐射', desc: '大招数量 +50%' },
+      { id: 'faim', name: '狙心', desc: '对 300px 外目标伤害 +40%' },
+      { id: 'ftimestop', name: '时停', desc: '大招期间敌人减速 50% / 2s' },
+      { id: 'fwide', name: '广域', desc: '大招射程/范围 +35%' },
+    ],
   },
   unarmed: { cd: 0.16, range: 45, arc: 1.7, dmg: 8, kickEvery: 3, kickDmg: 14 },
   stones: {
@@ -318,6 +381,7 @@ class Game {
       if (e.code === 'KeyE') this.tryInteract();
       if (e.code === 'KeyQ') this.swapWeapon();
       if (e.code === 'KeyG') this.dropWeapon();
+      if (e.code === 'KeyF') this.castUlt();
       if (e.code === 'KeyP') this.togglePause();
       if (e.code === 'Escape') {
         this.closeAltar();
@@ -381,6 +445,25 @@ class Game {
     document.getElementById('btnInteract').addEventListener('click', () => this.tryInteract());
     document.getElementById('btnPause').addEventListener('click', () => this.togglePause());
     document.getElementById('btnDrop').addEventListener('click', () => this.dropWeapon());
+    document.getElementById('btnUlt').addEventListener('click', () => this.castUlt());
+    // 大招强化面板
+    const ulp = document.getElementById('ultPanel');
+    if (ulp) {
+      ulp.querySelectorAll('.card').forEach(card => {
+        const i = Number(card.dataset.i);
+        card.querySelector('.pick').addEventListener('click', () => this.chooseUltEnh(i));
+      });
+      document.getElementById('ultSkip').addEventListener('click', () => this.skipUltChoice());
+    }
+    // 重铸房
+    const rfp = document.getElementById('reforgePanel');
+    if (rfp) {
+      document.getElementById('reforgeClose').addEventListener('click', () => this.closeReforge());
+      rfp.addEventListener('click', (ev) => {
+        const b = ev.target && ev.target.closest ? ev.target.closest('.rf-btn') : null;
+        if (b && b.dataset && b.dataset.id) this.reforgeEnh(b.dataset.id);
+      });
+    }
     // 武器替换面板
     const wpn = document.getElementById('weaponPanel');
     if (wpn) {
@@ -452,7 +535,7 @@ class Game {
       x: 100, y: CFG.roomH / 2, r: CFG.player.r, hp: CFG.player.hp, maxHp: CFG.player.hp,
       fireT: 0, dashT: 0, dashCd: 0, iframe: 0, face: 0, spawnT: 2,
       energy: 0, converges: [], weapon: 'pistol', weapons: ['pistol'],
-      stones: {}, meleeCd: 0, scale: 1,
+      stones: {}, enchant: null, meleeCd: 0, scale: 1,
     };
     if (this.metaLevel > 1) { this.player.maxHp += (this.metaLevel - 1); this.player.hp = this.player.maxHp; }
     this.bullets = [];
@@ -466,6 +549,8 @@ class Game {
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
     this.wavePending = null;
+    this.ultCharge = 0; this.ultReady = false; this.ultStyle = null; this.ultEnh = {}; this.ultOptions = []; this.ultEcho = null; this.killDists = []; this.ultCasting = false;
+    this.enchanterLeft = 2; this.enchanterPity = 0; this.enchanterQueued = false; this.enchantDropped = false;
     this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.hidden = false; this.inBush = false; this.revealT = 0;
     this.roomState = 'fight';     // fight | clear
@@ -478,7 +563,7 @@ class Game {
     if (panel) panel.style.display = 'none';
     const tpanel = document.getElementById('talentPanel');
     if (tpanel) tpanel.style.display = 'none';
-    for (const id of ['levelPanel', 'pausePanel', 'extractPanel', 'affixPanel', 'shopPanel']) {
+    for (const id of ['levelPanel', 'pausePanel', 'extractPanel', 'affixPanel', 'shopPanel', 'ultPanel', 'weaponPanel', 'reforgePanel']) {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     }
@@ -498,6 +583,7 @@ class Game {
     this.player.x = 100; this.player.y = CFG.roomH / 2;
     this.chest = null;
     this.shop = null;
+    this.reforge = null;
     this.hazards = [];
     this.pendingWeapons = [];
     this.weaponDropThisRoom = 0;
@@ -541,6 +627,12 @@ class Game {
       this.roomState = 'clear';
       return;
     }
+    if (def.reforge) {
+      this.reforge = { x: CFG.roomW / 2, y: CFG.roomH / 2 };
+      this.roomState = 'clear';
+      this.openReforge();
+      return;
+    }
     if (def.hazard) {
       this.hazards = [
         { x: CFG.roomW * 0.35, y: CFG.roomH * 0.3, r: 55 },
@@ -556,6 +648,7 @@ class Game {
     this.totalWaves = Math.max(1, def.waves || 1);
     this.wavePlan = this.buildWavePlan(def.mobs, this.totalWaves);
     this.spawnWave(1);
+    if (def.mobs) this.rollEnchanter();
     if (withAffix && def.mobs) this.beginRoomAffix();
   }
 
@@ -724,6 +817,7 @@ class Game {
     };
     add(this.talentFx);
     for (const h of this.player.converges) add(h.fx);
+    if (this.player.enchant) add(this.player.enchant.fx);
     return r;
   }
 
@@ -891,6 +985,7 @@ class Game {
       dm *= (1 + d.berserk);
     }
     e.hp -= dm; e.hurtT = 0.12;
+    this.addUltCharge(Math.min(dm, Math.max(0, e.maxHp)) * 0.15);
     this.floaters.push({ x: e.x + rand(-10, 10), y: e.y - e.r - 2, vy: -55, life: 0.55, maxLife: 0.55, text: String(Math.max(1, Math.round(dm))), color: stone ? '#ffd27c' : '#ffffff', size: dm >= 25 ? 18 : 13 });
     if (dm >= 25) this.shake = Math.max(this.shake, 4);
     this.spawnSpark(e.x, e.y, '#fff2b0');
@@ -1316,6 +1411,47 @@ class Game {
   tryInteract() {
     this.tryAltar();
     this.tryShop();
+    this.tryReforge();
+  }
+  /* ---------- 重铸房 ---------- */
+  openReforge() {
+    if (this.state !== 'playing' && this.state !== 'reforge') return;
+    if (!this.reforge) return;
+    this.state = 'reforge';
+    this.renderReforge();
+    const p = document.getElementById('reforgePanel');
+    if (p) p.style.display = 'flex';
+  }
+  tryReforge() {
+    if (this.state !== 'playing' || !this.reforge) return;
+    const dx = this.player.x - this.reforge.x, dy = this.player.y - this.reforge.y;
+    if (dx * dx + dy * dy < 96 * 96) this.openReforge();
+  }
+  renderReforge() {
+    const p = document.getElementById('reforgePanel');
+    if (!p) return;
+    const list = p.querySelector('#reforgeList');
+    if (!list) return;
+    const own = Object.keys(this.ultEnh || {});
+    const all = [].concat(CFG.ultEnh.bruiser, CFG.ultEnh.finesse);
+    if (!own.length) { list.innerHTML = '<div class="small">还没有大招强化。去战斗房攒满大招充能，满槽时会三选一。</div>'; return; }
+    list.innerHTML = own.map(id => { const o = all.find(x => x.id === id); return o ? '<div class="rf-row"><b>' + o.name + '</b> — ' + o.desc + ' <button class="rf-btn" data-id="' + id + '">重随</button></div>' : ''; }).join('');
+  }
+  reforgeEnh(id) {
+    if (this.state !== 'reforge' || !this.ultEnh[id]) return;
+    const style = String(id).charAt(0) === 'b' ? 'bruiser' : 'finesse';
+    const pool = CFG.ultEnh[style].filter(o => !this.ultEnh[o.id]);
+    if (!pool.length) { this.toast('没有可重随的强化了'); return; }
+    const o = pool[Math.floor(Math.random() * pool.length)];
+    delete this.ultEnh[id]; this.ultEnh[o.id] = 1;
+    this.renderReforge();
+    this.toast('重随为：' + o.name);
+  }
+  closeReforge() {
+    if (this.state !== 'reforge') return;
+    this.state = 'playing';
+    const p = document.getElementById('reforgePanel');
+    if (p) p.style.display = 'none';
   }
   tryShop() {
     if (this.state !== 'playing' || !this.shop) return;
@@ -1388,7 +1524,7 @@ class Game {
   }
   toMenu() {
     this.state = 'title';
-    for (const id of ['altarPanel', 'levelPanel', 'pausePanel', 'talentPanel', 'extractPanel', 'shopPanel']) {
+    for (const id of ['altarPanel', 'levelPanel', 'pausePanel', 'talentPanel', 'extractPanel', 'shopPanel', 'ultPanel', 'affixPanel', 'weaponPanel', 'reforgePanel']) {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     }
@@ -1615,6 +1751,11 @@ class Game {
   killEnemy(e) {
     if (e.dead) return;      // 防重入：击杀爆炸递归的"左脚踩右脚"护栏
     e.dead = true;
+    if (e.type === 'enchanter') this.dropEnchant(e);
+    this.killDists = this.killDists || [];
+    this.killDists.push(Math.hypot(e.x - this.player.x, e.y - this.player.y));
+    if (this.killDists.length > 20) this.killDists.shift();
+    this.addUltCharge(8);
     this.kills++;
     const d = this.derived();
     const p = this.player;
@@ -1701,6 +1842,7 @@ class Game {
     }
     if (this.state === 'playing') {
       if (this.wavePending) { this.wavePending.t -= dt; if (this.wavePending.t <= 0) this.flushWave(); }
+      if (this.ultEcho) { this.ultEcho.t -= dt; if (this.ultEcho.t <= 0) { const u = this.ultEcho; this.ultEcho = null; this.aoeDamage(u.x, u.y, u.r, u.dmg); } }
       this.updatePlayer(dt);
       this.updateEnemies(dt);
       this.updateBullets(dt);
@@ -1966,6 +2108,13 @@ class Game {
         vy = (e.sy - e.y) / sd * e.speed * 0.55;
       }
 
+      if (e.type === 'enchanter') {
+        e.escapeT -= dt;
+        if (e.escapeT <= 0) { this.enchanterEscape(e); continue; }
+        vx = -nx * e.speed; vy = -ny * e.speed;
+        if (this.circleBlocked(e.x + vx * 0.25, e.y + vy * 0.25, e.r)) { vx = -ny * e.speed * 0.9; vy = nx * e.speed * 0.9; }
+      }
+
       if (e.type === 'chaser' || e.type === 'add' || e.type === 'elite' || e.type === 'tank') {
         if (!hidden) { vx = nx * e.speed; vy = ny * e.speed; }
       } else if (e.type === 'assassin') {
@@ -2190,6 +2339,10 @@ class Game {
           p.stones[p.weapon] = k.sid;
           this.toast('突变技：' + CFG.weapons[p.weapon].name + ' × 「' + CFG.stones[k.sid].name + '」');
           this.spawnRing(k.x, k.y, k.color);
+        } else if (k.kind === 'enchant') {
+          p.enchant = k.data;
+          this.toast('获得附魔石 [' + k.data.tierName + '] ' + k.data.name + '：' + k.data.desc);
+          this.spawnRing(k.x, k.y, k.color);
         }
         this.pickups.splice(i, 1);
       }
@@ -2342,6 +2495,193 @@ class Game {
       c.textAlign = 'center';
       c.fillText(this.toastMsg, CFG.W / 2, CFG.H - 70);
     }
+  }
+
+  /* ---------- 附魔石（每局一颗 · 五档 · 多重词条） / 附魔怪 ---------- */
+  rollEnchant(hpFrac) {
+    const w = hpFrac > 0.8 ? [5, 15, 25, 30, 25] : hpFrac > 0.5 ? [15, 25, 30, 20, 10] : hpFrac > 0.2 ? [30, 30, 25, 12, 3] : [45, 30, 18, 6, 1];
+    let r = Math.random() * w.reduce((a, b) => a + b, 0), qi = 0;
+    for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) { qi = i; break; } }
+    const tier = CFG.enchantTiers[qi];
+    const ap = CFG.enchantAffixes.slice(), up = CFG.enchantUniques.slice();
+    const picked = [], uniques = [];
+    for (let i = 0; i < tier.affixes && ap.length; i++) picked.push(ap.splice(Math.floor(Math.random() * ap.length), 1)[0]);
+    for (let i = 0; i < tier.uniques && up.length; i++) uniques.push(up.splice(Math.floor(Math.random() * up.length), 1)[0]);
+    const fx = {};
+    const addfx = (f) => { for (const k in f) { if (typeof f[k] === 'boolean') fx[k] = true; else fx[k] = (fx[k] || 0) + f[k]; } };
+    for (const a of picked) addfx(a.fx);
+    for (const u of uniques) addfx(u.fx);
+    const words = picked.map(a => a.word).concat(uniques.map(u => u.name));
+    return { name: words.slice(0, 2).join('·') + '之石', tier: qi, tierName: tier.name, color: tier.color, fx, desc: words.join(' / ') };
+  }
+  rollEnchanter() {
+    if (this.enchanterLeft <= 0 || this.enchantDropped) return;
+    const chance = 0.2 + 0.15 * this.enchanterPity;
+    if (Math.random() < chance) { this.enchanterPity = 0; this.spawnEnchanter(); }
+    else this.enchanterPity++;
+  }
+  spawnEnchanter() {
+    if (this.enchanterLeft <= 0 || this.enchantDropped) return;
+    this.enchanterLeft--;
+    let x = CFG.roomW * 0.7, y = CFG.roomH / 2;
+    for (let i = 0; i < 30; i++) {
+      x = rand(CFG.roomW * 0.5, CFG.roomW - 80); y = rand(60, CFG.roomH - 60);
+      if (!this.circleBlocked(x, y, 20) && dist2(x, y, this.player.x, this.player.y) > 220 * 220) break;
+    }
+    const e = this.makeEnemy('enchanter', x, y, null);
+    e.escapeT = 24;
+    this.enemies.push(e);
+    this.toast('附魔怪出现了！24 秒内击败它（逃跑时按剩余血量掉附魔石）');
+  }
+  dropEnchant(e) {
+    if (this.enchantDropped) return;
+    this.enchantDropped = true;
+    const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+    const ench = this.rollEnchant(frac);
+    this.pickups.push({ kind: 'enchant', data: ench, x: e.x, y: e.y, r: 12, t: 0, color: ench.color });
+    this.toast('附魔石掉落：[' + ench.tierName + '] ' + ench.name);
+  }
+  enchanterEscape(e) {
+    const idx = this.enemies.indexOf(e);
+    if (idx >= 0) this.enemies.splice(idx, 1);
+    e.dead = true;
+    this.dropEnchant(e);
+    this.toast('附魔怪逃走了……留下了附魔石');
+  }
+
+  /* ---------- 大招系统（充能 / 武断·技巧 / 强化三选一 / F 释放） ---------- */
+  addUltCharge(v) {
+    if (this.state !== 'playing' || this.ultReady || this.ultCasting) return;
+    this.ultCharge = Math.min(100, (this.ultCharge || 0) + v);
+    if (this.ultCharge >= 100) this.openUltChoice();
+  }
+  ultName() {
+    const p = this.player;
+    const wid = p.weapon || 'unarmed';
+    const st = p.weapon ? p.stones[p.weapon] : null;
+    return (st ? CFG.ultElNames[st] + '·' : '') + (CFG.ultNames[wid] || '拳气爆发');
+  }
+  openUltChoice() {
+    if (this.state !== 'playing') return;
+    if (!this.ultStyle) {
+      const kd = (this.killDists || []).slice(-8);
+      const avg = kd.length ? kd.reduce((a, b) => a + b, 0) / kd.length : 999;
+      this.ultStyle = avg <= 260 ? 'bruiser' : 'finesse';
+    }
+    const pool = CFG.ultEnh[this.ultStyle].filter(o => !this.ultEnh[o.id]);
+    if (!pool.length) { this.ultReady = true; return; }
+    const opts = [];
+    while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    this.ultOptions = opts;
+    this.state = 'ultChoice';
+    this.renderUltChoice();
+    const panel = document.getElementById('ultPanel');
+    if (panel) panel.style.display = 'flex';
+  }
+  renderUltChoice() {
+    const panel = document.getElementById('ultPanel');
+    if (!panel) return;
+    const sl = panel.querySelector('#ultStyleLabel');
+    if (sl) sl.textContent = this.ultStyle === 'bruiser' ? '武断（近距）' : '技巧（远程）';
+    const cards = panel.querySelectorAll('.card');
+    for (let i = 0; i < cards.length; i++) {
+      const o = this.ultOptions[i];
+      const card = cards[i];
+      if (!o) { card.style.display = 'none'; continue; }
+      card.style.display = 'flex';
+      card.querySelector('.nm').textContent = o.name;
+      card.querySelector('.dc').textContent = o.desc;
+      const q = card.querySelector('.q');
+      if (q) q.textContent = this.ultStyle === 'bruiser' ? '武断' : '技巧';
+    }
+  }
+  chooseUltEnh(i) {
+    if (this.state !== 'ultChoice') return;
+    const o = this.ultOptions[i];
+    if (!o) return;
+    this.ultEnh[o.id] = 1;
+    this.ultReady = true;
+    this.state = 'playing';
+    const panel = document.getElementById('ultPanel');
+    if (panel) panel.style.display = 'none';
+    this.toast('大招强化：' + o.name);
+  }
+  skipUltChoice() {
+    if (this.state !== 'ultChoice') return;
+    this.ultReady = true;
+    this.state = 'playing';
+    const panel = document.getElementById('ultPanel');
+    if (panel) panel.style.display = 'none';
+  }
+  castUlt() {
+    if (this.state !== 'playing' || this.ultCharge < 100) return;
+    const p = this.player;
+    const wid = p.weapon || 'unarmed';
+    const st = p.weapon ? (p.stones[p.weapon] || null) : null;
+    const E = this.ultEnh || {};
+    const mul = 1 + 0.3 * (E.brange || 0) + 0.35 * (E.fwide || 0) + 0.4 * (E.faim || 0);
+    const cnt = 1 + 0.5 * (E.fvolley || 0);
+    this.ultCharge = 0; this.ultReady = false; this.revealT = 1.5;
+    this.shake = Math.max(this.shake, 10);
+    this.ultCasting = true;
+    this.toast('大招 · ' + this.ultName() + '！');
+    const addB = (o) => this.bullets.push(Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, r: 4, dmg: 10, t: 0, pierce: 0, lastHit: null, bounce: 0, explode: 0, homing: false, color: st ? CFG.stones[st].color : '#ffe9a0' }, o));
+    const beforeCount = this.bullets.length;
+    const cx = p.x, cy = p.y;
+    if (wid === 'pistol') {
+      const n = Math.round(8 * cnt);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU; addB({ vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, dmg: 20 * mul, r: 5, homing: true }); }
+    } else if (wid === 'smg') {
+      const n = Math.round(30 * cnt);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU; addB({ vx: Math.cos(a) * 680, vy: Math.sin(a) * 680, dmg: 9 * mul, r: 3 }); }
+    } else if (wid === 'shotgun') {
+      const n = Math.round(20 * cnt);
+      for (let i = 0; i < n; i++) { const a = p.face + (i / Math.max(1, n - 1) - 0.5) * 1.7; addB({ vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, dmg: 14 * mul, r: 4 }); }
+    } else if (wid === 'sniper') {
+      addB({ x: cx + Math.cos(p.face) * 30, y: cy + Math.sin(p.face) * 30, vx: Math.cos(p.face) * 2400, vy: Math.sin(p.face) * 2400, dmg: 95 * mul, r: 8, pierce: 99 });
+    } else if (wid === 'staff') {
+      const ts = this.enemies.slice(0, 5);
+      const pts = ts.length ? ts.map(e => [e.x, e.y]) : [[cx + 150, cy]];
+      for (const pt of pts) this.aoeDamage(pt[0], pt[1], 80 * (1 + 0.3 * (E.brange || 0)), 36 * mul);
+    } else if (wid === 'grenade') {
+      for (let i = 0; i < 5; i++) { const a = rand(0, TAU), d = rand(40, 200); this.aoeDamage(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 70, 30 * mul); }
+    } else if (wid === 'hammer') {
+      this.aoeDamage(cx, cy, 170 * (1 + 0.3 * (E.brange || 0)), 45 * mul);
+      for (const e of this.enemies) { const d = Math.hypot(e.x - cx, e.y - cy) || 1; if (d < 220) { e.x += (e.x - cx) / d * 28; e.y += (e.y - cy) / d * 28; } }
+    } else if (wid === 'blade') {
+      const ts = this.enemies.filter(e => Math.hypot(e.x - cx, e.y - cy) < 150);
+      for (let i = 0; i < 5; i++) for (const e of ts.slice()) this.damageEnemy(e, 12 * mul, st);
+    } else {
+      this.aoeDamage(cx, cy, 130, 30 * mul);   // 空手：拳气爆发
+    }
+    // 元素追加
+    if (st === 'thunder') {
+      for (const e of this.enemies.slice(0, 8)) { e.burnT = Math.max(e.burnT || 0, 2.5); e.burnDps = Math.max(e.burnDps || 0, 10); }
+      for (const e of this.enemies.slice(0, 2)) this.aoeDamage(e.x, e.y, 60, 15 * mul);
+    } else if (st === 'fire') {
+      for (const e of this.enemies.slice(0, 8)) { e.burnT = Math.max(e.burnT || 0, 3.5); e.burnDps = Math.max(e.burnDps || 0, 12); }
+    } else if (st === 'chain') {
+      for (let k = 0; k < 3; k++) { const e = this.enemies[Math.floor(Math.random() * this.enemies.length)]; if (e) { e.slowT = Math.max(e.slowT || 0, 0.4); this.damageEnemy(e, 15 * mul, null); } }
+    } else if (st === 'frost') {
+      for (const e of this.enemies.slice(0, 8)) { e.slowT = Math.max(e.slowT || 0, 2); e.slowF = Math.max(e.slowF || 0, 0.7); }
+    }
+    // 强化效果
+    if (E.bshield) p.iframe = Math.max(p.iframe, 1.2);
+    if (E.bleech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2);
+    if (E.bhaste) this.frenzyT = Math.max(this.frenzyT, 3);
+    if (E.bvortex) { for (const e of this.enemies) { const d = Math.hypot(e.x - cx, e.y - cy) || 1; if (d < 200) { e.x += (cx - e.x) / d * Math.min(40, Math.max(0, d - 20)); e.y += (cy - e.y) / d * Math.min(40, Math.max(0, d - 20)); } } }
+    if (E.bstun || E.fslow || E.ftimestop) { const f = E.ftimestop ? 0.5 : 0.4; for (const e of this.enemies) { if (Math.hypot(e.x - cx, e.y - cy) < 260) { e.slowT = Math.max(e.slowT || 0, 2); e.slowF = Math.max(e.slowF || 0, f); } } }
+    if (E.bexec) { for (const e of this.enemies) if (e.hp / e.maxHp < 0.3) this.aoeDamage(e.x, e.y, 60, 20 * mul); }
+    if (E.bsplit || E.fsplit) this.aoeDamage(cx, cy, 150, 18 * mul);
+    if (E.breturn || E.freturn) this.ultEcho = { t: 0.5, x: cx, y: cy, r: 170, dmg: 25 * mul };
+    for (let i = beforeCount; i < this.bullets.length; i++) {
+      const b = this.bullets[i];
+      if (E.fpierce) b.pierce = 99;
+      if (E.fhoming) b.homing = true;
+      if (E.fricochet) b.bounce = 3;
+    }
+    this.ultCasting = false;
+    this.spawnRing(cx, cy, '#ffd27c');
   }
 
   /* ---------- 地形 / 2D 模型绘制 ---------- */
@@ -2564,7 +2904,7 @@ class Game {
         c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke();
         c.font = 'bold 11px "Microsoft YaHei"';
         c.textAlign = 'center'; c.fillStyle = '#0d0f1a';
-        c.fillText(k.kind === 'weapon' ? '武' : '石', k.x, ky + 4);
+        c.fillText(k.kind === 'weapon' ? '武' : (k.kind === 'enchant' ? '附' : '石'), k.x, ky + 4);
       }
       c.restore();
     }
@@ -2713,6 +3053,10 @@ class Game {
       c.strokeStyle = 'rgba(155,91,224,0.5)'; c.lineWidth = 2;
       c.beginPath(); c.arc(e.x, e.y, e.r + 7, 0, TAU); c.stroke();
     }
+    if (e.type === 'enchanter') {
+      c.font = 'bold 12px "Microsoft YaHei"'; c.textAlign = 'center'; c.fillStyle = '#f2d47c';
+      c.fillText('附魔怪 ' + Math.ceil(e.escapeT) + 's', e.x, e.y - e.r - 16);
+    }
   }
 
   drawPlayer(c) {
@@ -2819,7 +3163,8 @@ class Game {
       (this.totalWaves > 1 ? ' · 波次 ' + Math.min(this.waveIndex, this.totalWaves) + '/' + this.totalWaves : '') +
       ` · 击杀 ${this.kills}` +
       (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '') +
-      (this.timerActive ? ' · ⏱ ' + timeStr + (this.corruption > 0 ? ' · 侵蚀 ' + this.corruption + '层(-' + this.corruption + '/s)' : '') : '');
+      (this.timerActive ? ' · ⏱ ' + timeStr + (this.corruption > 0 ? ' · 侵蚀 ' + this.corruption + '层(-' + this.corruption + '/s)' : '') : '') +
+      ' · 大招 ' + Math.floor(this.ultCharge || 0) + '%' + (this.ultReady ? ' 就绪(F)' : '') + (this.ultStyle ? ' [' + (this.ultStyle === 'bruiser' ? '武断' : '技巧') + ']' : '');
     const eb = document.getElementById('energy');
     if (eb) eb.textContent = '能量 ' + p.energy + ' · 汇能聚变 ' + p.converges.length;
     const xpEl = document.getElementById('xp');

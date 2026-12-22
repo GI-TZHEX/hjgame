@@ -1,0 +1,36 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汇界 · 逆命</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="hud">
+    <div id="hpBox">
+      <div class="hpTop"><span id="threads" class="threads"></span><span id="hpNum" class="hpNum">100 / 100</span><span class="hpLabel">生命</span></div>
+      <div id="hpBar"><div id="hpGhost"></div><div id="hpFill"></div></div>
+    </div>
+    <div id="waveBox"><div id="waveNum">第 1 波</div><div id="waveName">试探</div></div>
+    <div id="enBox">
+      <div class="enTop"><span>残响</span><span id="enNum">0%</span><span class="enKey">F</span></div>
+      <div id="enBar"><div id="enFill"></div></div>
+    </div>
+  </div>
+
+  <div id="bossBox">
+    <div class="bossTop"><span id="bossName">投影·你</span><span id="bossPct">100%</span></div>
+    <div id="bossBar"><div id="bossFill"></div></div>
+  </div>
+
+  <div id="hint">WASD 移动　·　鼠标瞄准　·　左键攻击　·　右键蓄力　·　空格闪避　·　F 残响　·　E 燃血</div>
+  <div id="screen"></div>
+</div>
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

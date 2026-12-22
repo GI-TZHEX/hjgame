@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>v2 shot helper</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}iframe{border:0;width:1280px;height:720px;display:block}</style>
+</head><body>
+<iframe id="f" src="index.html"></iframe>
+<script>
+const f = document.getElementById('f');
+const mode = new URLSearchParams(location.search).get('mode') || 'play';
+f.addEventListener('load', () => {
+  if (mode === 'title') return;
+  const w = f.contentWindow;
+  setTimeout(() => {
+    try {
+      const g = w.__game; if (!g) return;
+      if (mode === 'choice') {
+        g.startRun('fist');
+        g.waveIdx = 2; g.waveName = '铁壁';
+        g.enemies = []; g.spawns = [];
+        g.player.up.split = 1; g.player.up.bounce = 1; g.recalcFusions(false);
+        g.player.hp = 63; g.player.energy = 54;
+        g.showChoice();
+        g.render(); g.updateHud();
+        return;
+      }
+      if (mode === 'play') {
+        g.startRun('fist');
+        let n = 0;
+        const step = () => {
+          g.update(0.016); n++;
+          if (n === 62) {
+            g.enemies.forEach((e, i) => { e.x = g.player.x + Math.cos(i * 1.15 - 1.3) * 150; e.y = g.player.y + Math.sin(i * 1.15 - 1.3) * 105; e.state = 'move'; e.cd = 2; });
+            g.mouse.x = g.player.x + 165; g.mouse.y = g.player.y - 18;
+            g.mouse.down = true; g.player.energy = 100; g.player.hp = 41;
+          }
+          if (n < 104) step(); else { g.render(); g.updateHud(); }
+        };
+        step();
+        return;
+      }
+      if (mode === 'boss') {
+        g.startRun('gun');
+        let n = 0;
+        const step = () => {
+          g.update(0.016); n++;
+          if (n === 80) { g.waveIdx = 7; g.waveName = '投影·你'; g.enemies = []; g.spawns = []; g.startWave(7); }
+          if (n === 175) { g.player.energy = 100; g.player.hp = 44; g.mouse.x = g.player.x + 240; g.mouse.y = g.player.y - 30; g.mouse.down = true; }
+          if (n === 195) g.castUlt();
+          if (n < 240) step(); else { g.render(); g.updateHud(); }
+        };
+        step();
+        return;
+      }
+    } catch (e) { document.title = 'ERR ' + e.message; }
+  }, 250);
+});
+</script>
+</body></html>

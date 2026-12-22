@@ -1,4 +1,4 @@
-﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -27,7 +27,7 @@
       this.ui = {
         screen: $('screen'), hpBox: $('hpBox'), hpFill: $('hpFill'), hpGhost: $('hpGhost'), hpNum: $('hpNum'),
         threads: $('threads'), waveNum: $('waveNum'), waveName: $('waveName'), enBox: $('enBox'), enFill: $('enFill'), enNum: $('enNum'),
-        bossBox: $('bossBox'), bossName: $('bossName'), bossFill: $('bossFill'), bossPct: $('bossPct'), hud: $('hud'), build: $('buildBar'),
+        bossBox: $('bossBox'), bossName: $('bossName'), bossFill: $('bossFill'), bossPct: $('bossPct'), hud: $('hud'), build: $('buildBar'), tip: $('tipLine'),
       };
       this.loadAssets();
       this.bindInput();
@@ -60,6 +60,7 @@
       window.addEventListener('keydown', e => {
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
         if (e.code === 'Escape') { if (this.state === 'play') this.paused = !this.paused; return; }
+        if (e.code === 'KeyH' && this.state === 'title') { this.showHelp(); return; }
         if (e.repeat) return;
         this.keys.add(e.code);
         if (e.code === 'Space') this.tryDash();
@@ -154,7 +155,7 @@
             <p class="tag">血线之上，命悬一线。</p>
             <p class="blurb">擦弹、极限闪避、蓄力一击——把死局走成捷径。<br>聚变不设上限：赤手一拳、万剑归宗、魔法弹幕，全由你这一局的抉择拼出来。</p>
             <div class="wsel">${btns}</div>
-            <button id="startRunBtn" class="primary">踏入汇界</button>
+            <div class="titleBtns"><button id="startRunBtn" class="primary">踏入汇界</button><button id="helpBtn" class="ghostBtn">玩法说明</button></div>
             <div class="meta">${meta}</div>
             <div class="fusionDex">${D.fusions.map(f => {
               const got = (this.save.fusions || []).includes(f.id);
@@ -171,6 +172,28 @@
       }));
       const sb = sc.querySelector('#startRunBtn');
       if (sb) sb.addEventListener('click', () => this.startRun(this.menuWeapon));
+      const hb = sc.querySelector('#helpBtn');
+      if (hb) hb.addEventListener('click', () => this.showHelp());
+    }
+
+    showHelp() {
+      const sc = this.ui.screen; if (!sc) return;
+      sc.innerHTML = `<div class="helpWrap">
+        <div class="choiceKicker">HOW TO PLAY</div>
+        <h2>玩法说明</h2>
+        <div class="helpGrid">
+          <div class="helpBox"><b>操作</b><p>WASD 移动　鼠标瞄准<br>左键 攻击（按住连打 / 连射）<br>右键 按住蓄力 → 松开重击<br>空格 闪避（有无敌帧）<br>F 残响（能量满 100% 才能放）<br>E 燃血　·　Esc 暂停</p></div>
+          <div class="helpBox"><b>血线</b><p>单次受伤 ≤ 最大生命 30%<br>命线：致死时「断线重续」——回 35% 血 / 2.6s 无敌 / 清空弹幕<br>险境（&lt;40% 生命）：沸腾 + 逆血生效<br>燃血：花 9% 生命换 26 能量 + 3 秒沸腾<br>回血很少，别指望回满</p></div>
+          <div class="helpBox"><b>技巧</b><p>极限闪避：无敌帧里本来会中的弹 → +12 能量 / 慢动作 / 下一发必暴击<br>擦弹：子弹擦身 30px → +2 能量<br>蓄力：满蓄约 6 倍威力；<b>蓄力中闪避不会丢蓄力</b><br>残响：瞬发无敌 + 清空弹幕 + 回 6 血</p></div>
+          <div class="helpBox"><b>构筑</b><p>每清一波 → 三选一（可跳过换 20 血）<br>24 个刻印可叠；凑齐两个自动触发「聚变」（16 条）<br>「源器淬炼」使源器 Lv+1（上限 5）<br>卡面上的「聚变线索」会提示能凑什么</p></div>
+          <div class="helpBox"><b>敌人</b><p>红线 / 瞄准线 / 落点圈 = 攻击前摇，能读就能躲<br>汇界坍缩：第 2 波起安全区逐波缩小，场外持续掉血<br>敌意沸腾：一波超过 18 秒，全体敌人加速</p></div>
+          <div class="helpBox"><b>目标</b><p>撑过前 7 波，击败第 8 波 Boss「投影·你」。<br>每局记录下来：最高波次、聚变图鉴、余烬。<br>去凑一套只属于你的套路。</p></div>
+        </div>
+        <button class="primary" id="helpBack">明白了</button>
+      </div>`;
+      sc.classList.add('show');
+      const bk = sc.querySelector('#helpBack');
+      if (bk) bk.addEventListener('click', () => this.showTitle());
     }
 
     startRun(wid) {
@@ -1283,6 +1306,19 @@
       if (u.hpBox) u.hpBox.classList.toggle('edge', ratio < D.edgeFrac);
       if (u.threads) u.threads.textContent = p.threads > 0 ? '◆'.repeat(p.threads) : '—';
       if (u.waveNum) u.waveNum.textContent = '第 ' + (this.waveIdx + 1) + ' / ' + D.waves.length + ' 波';
+      if (u.tip && this.state === 'play') {
+        const tips = [
+          '空格闪避：贴着子弹按 → 极限闪避（+能量 · 慢动作 · 必暴击）',
+          '右键按住蓄力，松开释放重击；蓄力时闪避不会丢蓄力',
+          'E 燃血：烧 9% 生命换 26 能量 + 3 秒沸腾',
+          'F 残响：满能量释放 —— 无敌 + 清空弹幕 + 回血',
+          '凑齐两个刻印自动聚变；卡面有「聚变线索」',
+          '险境（生命 < 40%）：沸腾 / 逆血生效，伤害与攻速暴涨',
+          '汇界坍缩：安全区外的红区会持续掉血，别站外面',
+          '残响之后还能再攒能量 —— 别省，用它保命',
+        ];
+        u.tip.textContent = tips[Math.floor(this.realT / 8) % tips.length];
+      }
       if (u.waveName) u.waveName.textContent = (this.waveName || '') + (this.state === 'choice' ? ' · 已清除' : (this.state === 'play' && this.waveActive ? ' · 剩余 ' + (this.enemies.length + this.spawns.length) : ''));
       if (u.build) {
         let bh = '<span class="bchip w">' + D.weapons[this.wid].name + ' Lv.' + p.wlv + '</span>';

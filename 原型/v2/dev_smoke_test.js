@@ -261,4 +261,15 @@ g.startRun('fist'); g.spawns = []; g.enemies = [];
   must(el.dead === true, 'one punch elite');
   console.log('ONE_PUNCH_OK dmg=' + Math.round(before - el.hp));
 }
+// ---------- 隐藏技巧：蓄力中闪避不会丢蓄力 ----------
+g.startRun('fist'); g.spawns = []; g.enemies = []; g.keys.clear();
+g.mouse.down = false; g.mouse.right = true;
+g.updatePlayer(0.02); g.updatePlayer(0.02);
+must(g.player.charging && g.player.chargeT > 0.03, 'charge started');
+g.player.dashCd = 0; g.tryDash();
+for (let i = 0; i < 8; i++) g.updatePlayer(0.01);
+must(g.player.charging === true && g.player.chargeT > 0.1, 'charge kept through dash ct=' + g.player.chargeT);
+g.mouse.right = false; g.updatePlayer(0.01);
+must(g.player.charging === false, 'charge released');
+console.log('CHARGE_DASH_OK ct=' + g.player.chargeT.toFixed(2));
 console.log('ALL_V2_OK');

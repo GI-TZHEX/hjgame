@@ -12,6 +12,7 @@ f.addEventListener('load', () => {
   setTimeout(() => {
     try {
       const g = w.__game; if (!g) return;
+      if (mode === 'help') { g.showHelp(); return; }
       if (mode === 'choice') {
         g.startRun('fist');
         g.waveIdx = 2; g.waveName = '铁壁';

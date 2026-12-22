@@ -125,3 +125,17 @@ body {
 .bchip.w{color:#7cf2c8;border-color:#245a4f;}
 .bchip.f{color:#ffd27c;border-color:#6a5220;background:#1d1710;}
 #waveName{min-height:14px;}
+
+/* 新手提示条 & 帮助面板 */
+#tipLine{position:absolute;right:26px;bottom:30px;max-width:390px;text-align:right;font-size:11.5px;color:#5f6990;letter-spacing:1px;line-height:1.5;}
+.titleBtns{display:flex;align-items:center;gap:10px;margin-top:18px;}
+.titleBtns .primary{margin-top:0;}
+.helpWrap{width:1080px;max-width:94%;text-align:center;}
+.helpWrap h2{font-size:34px;letter-spacing:6px;margin:6px 0 14px;color:#f1f5ff;}
+.helpGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:left;}
+.helpBox{background:#0d1224;border:1px solid #222c52;border-radius:10px;padding:12px 14px;}
+.helpBox b{display:block;color:#7cf2c8;letter-spacing:3px;font-size:14px;margin-bottom:6px;}
+.helpBox p{font-size:13px;line-height:1.8;color:#a3abd0;}
+.helpBox p b{display:inline;color:#ffd27c;letter-spacing:0;font-size:13px;}
+.helpWrap .primary{margin-top:16px;}
+@media (max-width: 1000px){.helpGrid{grid-template-columns:1fr 1fr;}}

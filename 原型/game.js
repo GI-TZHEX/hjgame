@@ -1129,7 +1129,17 @@ class Game {
       }
     }
     for (const e of hitList) this.damageEnemy(e, w.dmg * (cmul || 1) * (1 + this.levelStats.meleeDmg), stone);
-    // 锤 × 雷电：范围闪电
+    // 近战也能劈碎木箱 / 油桶 / 机关符文箱
+    for (const rc of this.terrain.covers.slice()) {
+      if (rc.hp === undefined) continue;
+      const cx = rc.x + rc.w / 2, cy = rc.y + rc.h / 2;
+      const dd = Math.hypot(cx - p.x, cy - p.y);
+      if (dd > range + Math.max(rc.w, rc.h) * 0.6) continue;
+      let da = Math.atan2(cy - p.y, cx - p.x) - p.face;
+      while (da > Math.PI) da -= TAU;
+      while (da < -Math.PI) da += TAU;
+      if (Math.abs(da) < w.arc / 2 + 0.3) this.damageProp(rc, w.dmg * (cmul || 1));
+    }
     const sdo = this.stoneObj(stone);
     if (sdo && (sdo.parts || [sdo.id]).includes('thunder')) {
       for (const e of this.enemies) {

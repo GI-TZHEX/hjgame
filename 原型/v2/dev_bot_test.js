@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 v2 — 冒烟/核心机制测试（Node VM，无浏览器） */
+﻿/* 汇界 · 逆命 v2 — 冒烟/核心机制测试（Node VM，无浏览器） */
 const vm = require('vm');
 const fs = require('fs');
 const path = require('path');
@@ -90,7 +90,7 @@ function botRun(wid) {
 }
 const N = 10;
 let all = [];
-for (const wid of ['fist', 'blade', 'gun', 'staff']) {
+for (const wid of ['fist', 'blade', 'gun', 'staff', 'boomerang']) {
   let wins = 0, waves = 0, times = 0, hps = 0, low = 0, hurts = 0, mins = 0;
   for (let i = 0; i < N; i++) {
     const r = botRun(wid);

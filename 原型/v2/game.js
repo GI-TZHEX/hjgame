@@ -1,4 +1,4 @@
-﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -613,6 +613,14 @@
         }
         this.shake = Math.max(this.shake, 0.8);
         this.sfx('shoot');
+      } else if (this.wid === 'boomerang') {
+        p.atkCd = w.interval / rate;
+        const n = 1 + (st.shots || 0);
+        for (let i = 0; i < n; i++) {
+          const a = p.face + (i - (n - 1) / 2) * 0.22;
+          this.spawnBullet({ x: p.x + Math.cos(a) * 20, y: p.y + Math.sin(a) * 20, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, r: w.r, dmg: base, pierce: 30 + (st.pierce || 0), homing: false, color: w.color, boomerang: true, boomOut: 0.55, boomSpeed: w.speed });
+        }
+        this.sfx('swing');
       } else {
         p.atkCd = w.interval / rate;
         const n = 1 + (st.shots || 0);
@@ -644,6 +652,9 @@
       } else if (this.wid === 'gun') {
         this.spawnBullet({ x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, vx: Math.cos(p.face) * 1100, vy: Math.sin(p.face) * 1100, r: 11, dmg: base * (3 + cf * 6), pierce: 99, explode: 25 + cf * 45, color: '#9ad8ff' });
         this.shake = Math.max(this.shake, 10);
+      } else if (this.wid === 'boomerang') {
+        this.spawnBullet({ x: p.x + Math.cos(p.face) * 22, y: p.y + Math.sin(p.face) * 22, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 22, dmg: base * (3 + cf * 4), pierce: 60, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.65, boomSpeed: 820, explode: 30 + cf * 30 + (st.explode || 0) });
+        this.shake = Math.max(this.shake, 8);
       } else {
         const targets = this.enemies.slice(0, 5);
         for (let i = 0; i < 5; i++) {
@@ -685,9 +696,20 @@
       return b;
     }
     updateBullets(dt) {
+      const p = this.player;
       for (let i = this.bullets.length - 1; i >= 0; i--) {
         const b = this.bullets[i];
         b.t += dt;
+        if (b.boomerang) {
+          b.bt = (b.bt || 0) + dt;
+          if (b.bt > b.boomOut) {
+            if (!b.turned) { b.turned = true; b.lastHit = null; b.pierce = Math.max(b.pierce, 10); }
+            const sp = b.boomSpeed || Math.hypot(b.vx, b.vy) || 600;
+            const want = Math.atan2(p.y - b.y, p.x - b.x);
+            b.vx = Math.cos(want) * sp; b.vy = Math.sin(want) * sp;
+            if (b.bt > b.boomOut + 0.25 && dist2(b.x, b.y, p.x, p.y) < 34 * 34) { this.bullets.splice(i, 1); continue; }
+          }
+        }
         if (b.homing) {
           let best = null, bd = Infinity;
           for (const e of this.enemies) { if (e.dead || e === b.lastHit) continue; const dd = dist2(b.x, b.y, e.x, e.y); if (dd < bd) { bd = dd; best = e; } }
@@ -1064,6 +1086,11 @@
         for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + 0.2; this.spawnBullet({ x: p.x, y: p.y, vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, r: 11, dmg: 24 * gain, pierce: 3, color: '#e08ad8' }); }
       } else if (this.wid === 'gun') {
         for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; this.spawnBullet({ x: p.x, y: p.y, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, r: 5, dmg: 22 * gain, pierce: 2, color: '#7cc8ff' }); }
+      } else if (this.wid === 'boomerang') {
+        for (let k = 0; k < 10; k++) {
+          const a = k / 10 * TAU;
+          this.spawnBullet({ x: p.x, y: p.y, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, r: 13, dmg: 28 * gain, pierce: 30, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.5, boomSpeed: 760 });
+        }
       } else {
         const targets = this.enemies.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 6);
         for (let i = 0; i < 6; i++) {
@@ -1286,8 +1313,15 @@
       // 子弹
       for (const b of this.bullets) {
         c.save();
-        c.fillStyle = b.color; c.shadowColor = b.color; c.shadowBlur = 10;
-        c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+        if (b.boomerang) {
+          c.translate(b.x, b.y); c.rotate((b.bt || 0) * 16);
+          c.strokeStyle = b.color; c.lineWidth = 4; c.shadowColor = b.color; c.shadowBlur = 12;
+          c.beginPath(); c.arc(0, 0, b.r, 0, Math.PI * 1.35); c.stroke();
+          c.beginPath(); c.arc(0, 0, b.r * 0.66, Math.PI, Math.PI * 2.2); c.stroke();
+        } else {
+          c.fillStyle = b.color; c.shadowColor = b.color; c.shadowBlur = 10;
+          c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
+        }
         c.restore();
       }
       for (const b of this.ebullets) {

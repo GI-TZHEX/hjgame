@@ -56,7 +56,7 @@ const g = windowObj.__game;
 let errors = 0;
 for (let run = 0; run < 80; run++) {
   try {
-    g.startRun(['fist', 'blade', 'gun', 'staff'][run % 4]);
+    g.startRun(['fist', 'blade', 'gun', 'staff', 'boomerang'][run % 5]);
     let steps = 0;
     while (steps < 14000 && g.state !== 'over') {
       steps++;

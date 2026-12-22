@@ -282,4 +282,19 @@ must(g.player.x > tx0, 'touch move');
 must(Math.abs(g.player.face + Math.PI / 2) < 0.1, 'touch auto aim ' + g.player.face.toFixed(2));
 g.touch.on = false; g.touch.mx = 0; g.touch.my = 0; g.enemies = [];
 console.log('TOUCH_OK');
+// ---------- 回旋刃：去程+回程两段、回手消失 ----------
+g.startRun('boomerang'); g.spawns = []; g.enemies = []; g.keys.clear();
+const bm = g.spawnEnemy('chaser', g.player.x + 200, g.player.y);
+bm.hp = 99999; bm.maxHp = 99999; bm.stunT = 999; bm.speed = 0;
+g.mouse.x = g.player.x + 100; g.mouse.y = g.player.y; g.mouse.down = false; g.mouse.right = false;
+g.updatePlayer(0.001);
+g.basicAttack();
+let hitCount = 0; let lastHp = bm.hp;
+for (let i = 0; i < 80; i++) { g.update(0.016); if (bm.hp < lastHp) { hitCount++; lastHp = bm.hp; } }
+must(hitCount >= 1, 'boomerang hit');
+for (let i = 0; i < 120; i++) g.update(0.016);
+must(g.bullets.filter(b => b.boomerang).length === 0, 'boomerang returned');
+g.player.energy = 100; g.castUlt();
+must(g.bullets.filter(b => b.boomerang).length > 0, 'boomerang ult');
+console.log('BOOMERANG_OK hits=' + hitCount + ' dmg=' + (99999 - bm.hp));
 console.log('ALL_V2_OK');

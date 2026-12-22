@@ -26,6 +26,10 @@ const D = {
       interval: 0.40, dmg: 20, speed: 380, r: 7, homing: true, chargeMax: 0.7,
       tag: '远程 · 追踪', skill: '追踪星弹 · 陨星', heavy: '陨星', ult: '星陨',
       desc: '放出自动追踪的星弹。右键蓄力「陨星」：召唤 5 枚星陨轰炸。' },
+    boomerang: { name: '回旋刃', kind: 'ranged', color: '#9be8ff',
+      interval: 0.42, dmg: 26, speed: 760, r: 9, chargeMax: 0.8,
+      tag: '中距 · 回旋', skill: '回旋双段 · 断空', heavy: '断空', ult: '千旋',
+      desc: '掷出回旋刃：去程与回程各割一次。右键蓄力「断空」：巨型回旋刃横穿全场并爆炸。' },
   },
 
   /* 常规强化：可以重复叠加的成长刻印 */

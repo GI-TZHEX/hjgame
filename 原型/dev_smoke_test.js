@@ -694,3 +694,15 @@ g.player.x = ep.x; g.player.y = ep.y;
 g.updatePickups(0.016);
 if (!g.player.enchant) { console.error('FAIL: enchant pickup'); process.exit(1); }
 console.log('ENCHANT_OK ' + ench.tierName + ' ' + ench.name);
+
+// 血包每房最多 2 个
+g.reset(); g.roomIdx = 0; g.spawnRoom(); g.wavePending = null; g.enemies = [];
+if (g.healDropThisRoom !== 0) { console.error('FAIL: heal counter init'); process.exit(1); }
+g.pickups = []; g.healDropThisRoom = 0;
+const origRandom = Math.random;
+Math.random = () => 0.25;
+for (let i = 0; i < 6; i++) { const e = g.makeEnemy('add', 200 + i * 10, 200, null); g.enemies.push(e); g.killEnemy(e); }
+Math.random = origRandom;
+const healCount = g.pickups.filter(k => k.kind === 'heal').length;
+if (healCount !== 2) { console.error('FAIL: heal cap got ' + healCount); process.exit(1); }
+console.log('HEAL_CAP_OK ' + healCount);

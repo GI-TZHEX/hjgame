@@ -522,6 +522,7 @@ class Game {
     this.nextIsEndless = false;
     this.pendingWeapons = [];
     this.weaponDropThisRoom = 0;
+    this.healDropThisRoom = 0;
     this.roomFx = null;
     this.roomAffixName = null;
     this.affixOptions = [];
@@ -587,6 +588,7 @@ class Game {
     this.hazards = [];
     this.pendingWeapons = [];
     this.weaponDropThisRoom = 0;
+    this.healDropThisRoom = 0;
     this.altar = null;
     this.revealT = 0; this.hidden = false; this.inBush = false;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
@@ -1579,6 +1581,7 @@ class Game {
     this.revealT = 0; this.hidden = false; this.inBush = false;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = []; this.wavePending = null;
+    this.weaponDropThisRoom = 0; this.healDropThisRoom = 0;
     this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.endlessWave++;
     const w = this.endlessWave;
@@ -1769,6 +1772,11 @@ class Game {
     this.spawnShards(e.x, e.y, e.color, 16);
     const drp = (1 + (this.derived().dropRate || 0)) * ((this.roomFx && this.roomFx.dropMul) || 1);
     const roll = Math.random();
+    const dropHeal = (x, y) => {
+      if (this.healDropThisRoom >= 2) return;   // 每房间血包最多 2 个
+      this.healDropThisRoom++;
+      this.pickups.push({ kind: 'heal', x, y, heal: 25, r: 9, t: 0 });
+    };
     if (roll < CFG.stoneDrop * drp) {
       const ids = Object.keys(CFG.stones);
       const sid = ids[Math.floor(Math.random() * ids.length)];
@@ -1780,10 +1788,10 @@ class Game {
         const wid = pool[Math.floor(Math.random() * pool.length)];
         this.pickups.push({ kind: 'weapon', wid, fromEnemy: true, x: e.x, y: e.y, r: 11, t: 0, color: '#e0a14a' });
       } else {
-        this.pickups.push({ kind: 'heal', x: e.x, y: e.y, heal: 25, r: 9, t: 0 });
+        dropHeal(e.x, e.y);
       }
     } else if (roll < (CFG.stoneDrop + CFG.weaponDrop) * drp + 0.2) {
-      this.pickups.push({ kind: 'heal', x: e.x, y: e.y, heal: 25, r: 9, t: 0 });
+      dropHeal(e.x, e.y);
     }
     // 精英必掉：50% 武器 / 50% 技能石（武器同样每房限 1）
     if (e.type === 'elite') {

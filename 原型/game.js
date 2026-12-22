@@ -1905,8 +1905,8 @@ class Game {
       else if (this.touch.aiming) { dx = this.touch.aimVec.x; dy = this.touch.aimVec.y; }
     }
     if (dx === 0 && dy === 0) {
-      dx = this.mouse.x - p.x;
-      dy = (this.mouse.y / CFG.squash) - p.y;
+      dx = this.mouse.x + (this.camX || 0) - p.x;
+      dy = (this.mouse.y / CFG.squash) + (this.camY || 0) - p.y;
     }
     const l = Math.hypot(dx, dy) || 1;
     p.dx = dx / l; p.dy = dy / l;
@@ -2220,7 +2220,7 @@ class Game {
     if (this.touchActive && this.touch.aiming) {
       p.face = Math.atan2(this.touch.aimVec.y / CFG.squash, this.touch.aimVec.x);
     } else {
-      const wx = this.mouse.x, wy = this.mouse.y / CFG.squash;
+      const wx = this.mouse.x + (this.camX || 0), wy = this.mouse.y / CFG.squash + (this.camY || 0);
       p.face = Math.atan2(wy - p.y, wx - p.x);
     }
 

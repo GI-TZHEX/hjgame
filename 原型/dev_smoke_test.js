@@ -775,3 +775,12 @@ if (g.CFG.roomW !== 1200 || g.CFG.roomH !== 680) { console.error('FAIL: small ro
 g.updateCamera();
 if (g.camX !== 0 || g.camY !== 0) { console.error('FAIL: small camera zero'); process.exit(1); }
 console.log('BIGMAP_CAMERA_OK');
+
+// 大地图瞄准需加镜头偏移 (用户反馈)
+g.reset(); g.roomIdx = 1; g.spawnRoom(); g.enemies = []; g.wavePending = null; g.keys.clear(); g.mouse.down = false;
+g.player.x = 1800; g.player.y = 1000; g.updateCamera();
+if (!(g.camX > 0)) { console.error('FAIL: camera not moved'); process.exit(1); }
+g.mouse.x = 1900 - g.camX; g.mouse.y = (1000 - g.camY) * g.CFG.squash;
+g.updatePlayer(0.016);
+if (Math.abs(g.player.face) > 0.05) { console.error('FAIL: camera aim face=' + g.player.face.toFixed(2)); process.exit(1); }
+console.log('CAMERA_AIM_OK');

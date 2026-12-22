@@ -15,13 +15,13 @@ const CFG = {
   dash:  { speed: 980, time: 0.15, cd: 1.1, iframe: 0.28 },
   gun:   { interval: 0.13, speed: 760, dmg: 12, spread: 0.05, r: 4 },
   rooms: [
-    { name: '第一街区', mobs: [['chaser', 3]] },
-    { name: '第二街区', mobs: [['chaser', 3], ['shooter', 2]] },
+    { name: '第一街区', mobs: [['chaser', 3]], waves: 2 },
+    { name: '第二街区', mobs: [['chaser', 3], ['shooter', 2]], waves: 2 },
     { name: '共鸣祭坛', altar: true },
-    { name: '第三街区', mobs: [['shooter', 2], ['assassin', 1]] },
+    { name: '第三街区', mobs: [['shooter', 2], ['assassin', 1]], waves: 3 },
     { name: '精英街区', elite: true },
     { name: '宝箱房', treasure: true },
-    { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['tank', 1], ['shooter', 1]] },
+    { name: '陷阱街区', hazard: true, mobs: [['chaser', 3], ['tank', 1], ['shooter', 1]], waves: 3 },
     { name: '商店', shop: true },
     { name: '集结区', staging: true },
     { name: '投影之间', boss: true },
@@ -195,9 +195,24 @@ const CFG = {
 };
 
 /* ---------- 工具 ---------- */
+function hash2(i, j) {
+  let h = (i * 374761393 + j * 668265263) >>> 0;
+  h = ((h ^ (h >>> 13)) * 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+// 圆角矩形路径（2D 模型 / 贴图用）
+function rrPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
 const TAU = Math.PI * 2;
 
 /* ---------- 主游戏 ---------- */
@@ -442,6 +457,10 @@ class Game {
     this.meleeFx = [];
     this.floaters = [];
     this.shake = 0;
+    this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
+    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
+    this.terrain = { walls: [], covers: [], bushes: [] };
+    this.hidden = false; this.inBush = false; this.revealT = 0;
     this.roomState = 'fight';     // fight | clear
     this.state = 'playing';
     this.fade = 1; this.fadeMode = 'in';
@@ -476,6 +495,10 @@ class Game {
     this.pendingWeapons = [];
     this.weaponDropThisRoom = 0;
     this.altar = null;
+    this.revealT = 0; this.hidden = false; this.inBush = false;
+    this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
+    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
+    this.genTerrain(def);
     if (def.altar) {
       this.altar = { x: CFG.roomW / 2, y: CFG.roomH / 2 };
       this.roomState = 'clear';
@@ -485,6 +508,7 @@ class Game {
       this.enemies.push(this.makeElite());
       this.enemies.push(this.makeEnemy('chaser', CFG.roomW * 0.4, CFG.roomH * 0.3, null));
       this.enemies.push(this.makeEnemy('chaser', CFG.roomW * 0.4, CFG.roomH * 0.7, null));
+      this.totalWaves = 1; this.waveIndex = 1; this.timerActive = true;
       return;
     }
     if (def.boss) {
@@ -496,6 +520,7 @@ class Game {
         this.toast('处刑者：首个 Boss 生命减半！');
       }
       this.enemies.push(b);
+      this.totalWaves = 1; this.waveIndex = 1; this.timerActive = true;
       return;
     }
     if (def.treasure) {
@@ -520,19 +545,102 @@ class Game {
       this.roomState = 'clear';
       return;
     }
-    for (const [type, n] of def.mobs) {
-      for (let i = 0; i < n; i++) {
-        let x, y, ok;
-        for (let t = 0; t < 24; t++) {
+    this.timerActive = true;
+    this.totalWaves = Math.max(1, def.waves || 1);
+    this.wavePlan = this.buildWavePlan(def.mobs, this.totalWaves);
+    this.spawnWave(1);
+    if (withAffix && def.mobs) this.beginRoomAffix();
+  }
+
+  buildWavePlan(mobs, n) {
+    if (n <= 1) return [mobs.map(m => [m[0], m[1]])];
+    const buckets = [];
+    for (let w = 0; w < n; w++) buckets.push(new Map());
+    for (const [type, cnt] of mobs) {
+      for (let k = 0; k < cnt; k++) {
+        const w = Math.min(n - 1, Math.floor(k * n / cnt));
+        buckets[w].set(type, (buckets[w].get(type) || 0) + 1);
+      }
+    }
+    return buckets.map(m => Array.from(m.entries()));
+  }
+
+  spawnWave(n) {
+    this.waveIndex = n;
+    const plan = this.wavePlan[n - 1] || [];
+    for (const [type, cnt] of plan) {
+      for (let i = 0; i < cnt; i++) {
+        let x = CFG.roomW * 0.7, y = CFG.roomH / 2;
+        for (let t = 0; t < 40; t++) {
           x = rand(CFG.roomW * 0.45, CFG.roomW - 60);
           y = rand(50, CFG.roomH - 50);
-          ok = dist2(x, y, this.player.x, this.player.y) > 200 * 200;
-          if (ok) break;
+          if (dist2(x, y, this.player.x, this.player.y) > 200 * 200 && !this.circleBlocked(x, y, 24)) break;
         }
         this.enemies.push(this.makeEnemy(type, x, y, null));
       }
     }
-    if (withAffix && def.mobs) this.beginRoomAffix();
+    if (n > 1) this.toast('第 ' + n + ' 波来袭！');
+  }
+
+  /* ---------- 地形（墙块/掩体/草丛） ---------- */
+  genTerrain(def) {
+    const t = { walls: [], covers: [], bushes: [] };
+    this.terrain = t;
+    if (!(def.mobs || def.elite)) return;   // 祭坛/商店/宝箱/集结/Boss 房保持空旷
+    const templates = [
+      { walls: [[360, 180, 60, 60], [360, 460, 60, 60], [620, 180, 60, 60], [620, 460, 60, 60]], covers: [[760, 480, 40, 90, 'wall']] },
+      { walls: [], covers: [[360, 260, 140, 40, 'wall'], [700, 430, 140, 40, 'wall'], [520, 520, 64, 64, 'crate'], [860, 180, 64, 64, 'crate']] },
+      { walls: [], covers: [[640, 300, 70, 36, 'wall']], bushes: [[300, 340, 58], [560, 180, 56], [760, 520, 56], [940, 300, 54]] },
+      { walls: [[600, 240, 80, 160]], covers: [[400, 440, 120, 36, 'wall'], [860, 220, 140, 36, 'wall']], bushes: [[300, 560, 52], [980, 500, 52], [320, 200, 52]] },
+    ];
+    const tpl = templates[Math.floor(Math.random() * templates.length)];
+    for (const w of (tpl.walls || [])) t.walls.push({ x: w[0], y: w[1], w: w[2], h: w[3] });
+    for (const cv of (tpl.covers || [])) t.covers.push({ x: cv[0], y: cv[1], w: cv[2], h: cv[3], kind: cv[4] });
+    for (const b of (tpl.bushes || [])) t.bushes.push({ x: b[0], y: b[1], r: b[2] });
+  }
+
+  circleRectHit(x, y, r, rc) {
+    const cx = clamp(x, rc.x, rc.x + rc.w), cy = clamp(y, rc.y, rc.y + rc.h);
+    const dx = x - cx, dy = y - cy;
+    return dx * dx + dy * dy < r * r;
+  }
+  circleBlocked(x, y, r) {
+    for (const w of this.terrain.walls) if (this.circleRectHit(x, y, r, w)) return true;
+    for (const cv of this.terrain.covers) if (this.circleRectHit(x, y, r, cv)) return true;
+    return false;
+  }
+  resolveTerrain(ent, r) {
+    for (const list of [this.terrain.walls, this.terrain.covers]) {
+      for (const rc of list) {
+        const cx = clamp(ent.x, rc.x, rc.x + rc.w), cy = clamp(ent.y, rc.y, rc.y + rc.h);
+        const dx = ent.x - cx, dy = ent.y - cy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < r * r) {
+          if (d2 < 0.0001) {
+            const l = ent.x - rc.x, rt = rc.x + rc.w - ent.x, tp = ent.y - rc.y, bt = rc.y + rc.h - ent.y;
+            const m = Math.min(l, rt, tp, bt);
+            if (m === l) ent.x = rc.x - r; else if (m === rt) ent.x = rc.x + rc.w + r;
+            else if (m === tp) ent.y = rc.y - r; else ent.y = rc.y + rc.h + r;
+          } else {
+            const d = Math.sqrt(d2);
+            ent.x += dx / d * (r - d); ent.y += dy / d * (r - d);
+          }
+        }
+      }
+    }
+  }
+  pointBlocked(x, y) {
+    for (const w of this.terrain.walls) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) return true;
+    for (const cv of this.terrain.covers) if (x > cv.x && x < cv.x + cv.w && y > cv.y && y < cv.y + cv.h) return true;
+    return false;
+  }
+  hasLOS(x1, y1, x2, y2) {
+    const steps = 18;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (this.pointBlocked(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+    }
+    return true;
   }
 
   /* ---------- 汇能聚变（局内强化） ---------- */
@@ -1253,6 +1361,10 @@ class Game {
     this.roomState = 'fight';
     this.altar = null;
     this.player.x = 100; this.player.y = CFG.roomH / 2;
+    this.revealT = 0; this.hidden = false; this.inBush = false;
+    this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
+    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
+    this.terrain = { walls: [], covers: [], bushes: [] };
     this.endlessWave++;
     const w = this.endlessWave;
     const ec = CFG.endless;
@@ -1274,8 +1386,11 @@ class Game {
         this.toast('处刑者：首个 Boss 生命减半！');
       }
       this.enemies.push(b);
+      this.totalWaves = 1; this.waveIndex = 1;
       return;
     }
+    this.genTerrain({ mobs: [['chaser', 1]] });
+    this.timerActive = true; this.totalWaves = 1; this.waveIndex = 1;
     if (w % ec.eliteEvery === 0) {
       const el = this.makeElite();
       el.hp *= hpM; el.maxHp *= hpM; el.dmg *= dmgM; el.speed *= spdM;
@@ -1289,7 +1404,7 @@ class Game {
       for (let t = 0; t < 24; t++) {
         x = rand(CFG.roomW * 0.45, CFG.roomW - 60);
         y = rand(50, CFG.roomH - 50);
-        if (dist2(x, y, this.player.x, this.player.y) > 200 * 200) break;
+        if (dist2(x, y, this.player.x, this.player.y) > 200 * 200 && !this.circleBlocked(x, y, 24)) break;
       }
       const e = this.makeEnemy(type, x, y, null);
       e.hp *= hpM; e.maxHp *= hpM; e.dmg *= dmgM; e.speed *= spdM;
@@ -1358,6 +1473,7 @@ class Game {
     p.hp -= dmg * (1 - Math.min(0.8, d.dr || 0));
     p.iframe = 0.35;
     this.shake = Math.max(this.shake, 8);
+    this.revealT = 1.5;
     this.spawnRing(p.x, p.y, '#ff6b5e');
     if (p.hp <= 0) {
       if (d.deathImmune && !this.deathImmuneUsed) {
@@ -1372,6 +1488,29 @@ class Game {
         p.iframe = 1.5;
         this.toast('不死聚变触发：复活！');
         this.spawnRing(p.x, p.y, '#7cf2c8');
+      } else {
+        p.hp = 0;
+        this.die();
+      }
+    }
+  }
+
+  hurtPlayerDirect(dmg) {
+    const p = this.player;
+    if (this.state !== 'playing') return;
+    const d = this.derived();
+    p.hp -= dmg * (1 - Math.min(0.8, d.dr || 0));
+    if (p.hp <= 0) {
+      if (d.deathImmune && !this.deathImmuneUsed) {
+        this.deathImmuneUsed = true;
+        p.hp = p.maxHp;
+        p.iframe = 2;
+        this.toast('不死之身：免疫本次死亡！');
+      } else if (d.revive && !this.revived) {
+        this.revived = true;
+        p.hp = Math.round(p.maxHp * 0.5);
+        p.iframe = 1.5;
+        this.toast('不死聚变触发：复活！');
       } else {
         p.hp = 0;
         this.die();
@@ -1494,7 +1633,7 @@ class Game {
       this.updateBullets(dt);
       this.updatePickups(dt);
       this.auraTick(dt);
-      this.checkRoomState();
+      this.checkRoomState(dt);
     }
     this.updateParticles(dt);
     // 过渡遮罩
@@ -1551,6 +1690,7 @@ class Game {
     }
     p.x = clamp(p.x, 20, CFG.roomW - 20);
     p.y = clamp(p.y, 20, CFG.roomH - 20);
+    this.resolveTerrain(p, p.r * (p.scale || 1));
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.iframe = Math.max(0, p.iframe - dt);
     p.spawnT = Math.max(0, p.spawnT - dt);
@@ -1584,11 +1724,32 @@ class Game {
       p.face = Math.atan2(wy - p.y, wx - p.x);
     }
 
+    // 潜行判定（草丛）+ 计时/侵蚀
+    this.revealT = Math.max(0, (this.revealT || 0) - dt);
+    let inBush = false;
+    for (const b of this.terrain.bushes) {
+      if (dist2(p.x, p.y, b.x, b.y) < b.r * b.r) { inBush = true; break; }
+    }
+    this.inBush = inBush;
+    this.hidden = inBush && this.revealT <= 0;
+    if (this.timerActive && !this.roomCleared) {
+      this.roomTimer += dt;
+      const t = this.roomTimer;
+      let st = 0;
+      if (t >= 45) st += 1 + Math.floor((t - 45) / 5);
+      if (t >= 75) st += 2 * (1 + Math.floor((t - 75) / 5));
+      const prevC = this.corruption;
+      this.corruption = Math.min(10, st);
+      if (this.corruption > prevC) this.toast('侵蚀 ' + this.corruption + ' 层：每秒受到 ' + this.corruption + ' 点伤害');
+      if (this.corruption > 0) this.hurtPlayerDirect(this.corruption * dt);
+    }
+
     // 攻击
     p.fireT -= dt;
     p.meleeCd = Math.max(0, p.meleeCd - dt);
     const wp = p.weapon ? CFG.weapons[p.weapon] : null;
     if (fire && p.fireT <= 0) {
+      this.revealT = 1.5;
       if (!wp || wp.melee) {
         const cd = wp ? wp.cd : (CFG.unarmed.cd / (1 + (this.derived().unarmedRate || 0)));
         if (p.meleeCd <= 0) {
@@ -1711,72 +1872,83 @@ class Game {
       const d = Math.hypot(p.x - e.x, p.y - e.y) || 1;
       const nx = (p.x - e.x) / d, ny = (p.y - e.y) / d;
       let vx = 0, vy = 0;
+      const los = this.hasLOS(e.x, e.y, p.x, p.y);
+      const hidden = this.hidden;
 
       if (e.type === 'chaser' || e.type === 'add' || e.type === 'elite' || e.type === 'tank') {
         vx = nx * e.speed; vy = ny * e.speed;
+        if (hidden) { vx = 0; vy = 0; }
       } else if (e.type === 'assassin') {
-        if (e.dashT > 0) {
-          e.dashT -= dt;
-          vx = e.dx * 520; vy = e.dy * 520;
-        } else {
-          e.dashCd = Math.max(0, (e.dashCd === undefined ? 2 : e.dashCd) - dt);
-          const want = 190;
-          if (d > want + 30) { vx = nx * e.speed; vy = ny * e.speed; }
-          else if (d < want - 30) { vx = -nx * e.speed * 0.7; vy = -ny * e.speed * 0.7; }
-          else { vx = -ny * e.speed * 0.8; vy = nx * e.speed * 0.8; }
-          if (e.dashCd <= 0 && d < 420 && d > 90) {
-            e.dashCd = CFG.enemies.assassin.dashCd;
-            e.dashT = 0.22;
-            e.dx = nx; e.dy = ny;
+        if (!hidden) {
+          if (e.dashT > 0) {
+            e.dashT -= dt;
+            vx = e.dx * 520; vy = e.dy * 520;
+          } else {
+            e.dashCd = Math.max(0, (e.dashCd === undefined ? 2 : e.dashCd) - dt);
+            const want = 190;
+            if (d > want + 30) { vx = nx * e.speed; vy = ny * e.speed; }
+            else if (d < want - 30) { vx = -nx * e.speed * 0.7; vy = -ny * e.speed * 0.7; }
+            else { vx = -ny * e.speed * 0.8; vy = nx * e.speed * 0.8; }
+            if (e.dashCd <= 0 && d < 420 && d > 90) {
+              e.dashCd = CFG.enemies.assassin.dashCd;
+              e.dashT = 0.22;
+              e.dx = nx; e.dy = ny;
+            }
           }
         }
       } else if (e.type === 'boss') {
-        if (e.dashT > 0) {
-          e.dashT -= dt;
-          vx = e.dx * 420; vy = e.dy * 420;
-        } else {
-          e.dashCd = Math.max(0, e.dashCd - dt);
-          if (d > 300) { vx = nx * e.speed; vy = ny * e.speed; }
-          else if (d < 170) { vx = -nx * e.speed * 0.8; vy = -ny * e.speed * 0.8; }
-          else { vx = -ny * e.speed * 0.5; vy = nx * e.speed * 0.5; }
-          e.fireT -= dt;
-          if (e.fireT <= 0 && d < 660) {
-            e.fireT = CFG.boss.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
-            const a = Math.atan2(ny, nx);
-            this.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * CFG.boss.bulletSpeed, vy: Math.sin(a) * CFG.boss.bulletSpeed, r: 6, dmg: e.dmg, color: '#7cf2c8', t: 0 });
-          }
-          if (e.dashCd <= 0 && d > 130 && d < 520) {
-            e.dashCd = CFG.boss.dashCd;
-            e.dashT = 0.45;
-            e.dx = nx; e.dy = ny;
+        if (!hidden) {
+          if (e.dashT > 0) {
+            e.dashT -= dt;
+            vx = e.dx * 420; vy = e.dy * 420;
+          } else {
+            e.dashCd = Math.max(0, e.dashCd - dt);
+            if (d > 300) { vx = nx * e.speed; vy = ny * e.speed; }
+            else if (d < 170) { vx = -nx * e.speed * 0.8; vy = -ny * e.speed * 0.8; }
+            else { vx = -ny * e.speed * 0.5; vy = nx * e.speed * 0.5; }
+            e.fireT -= dt;
+            if (e.fireT <= 0 && d < 660 && los) {
+              e.fireT = CFG.boss.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
+              const a = Math.atan2(ny, nx);
+              this.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * CFG.boss.bulletSpeed, vy: Math.sin(a) * CFG.boss.bulletSpeed, r: 6, dmg: e.dmg, color: '#7cf2c8', t: 0 });
+            }
+            if (e.dashCd <= 0 && d > 130 && d < 520 && los) {
+              e.dashCd = CFG.boss.dashCd;
+              e.dashT = 0.45;
+              e.dx = nx; e.dy = ny;
+            }
           }
         }
       } else if (e.type === 'shooter') {
-        const [kmin, kmax] = CFG.enemies.shooter.keep;
-        if (d > kmax) { vx = nx * e.speed; vy = ny * e.speed; }
-        else if (d < kmin) { vx = -nx * e.speed; vy = -ny * e.speed; }
-        else { vx = -ny * e.speed * 0.55; vy = nx * e.speed * 0.55; }  // 侧移
-        e.fireT -= dt;
-        if (e.fireT <= 0 && d < 620) {
-          e.fireT = CFG.enemies.shooter.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
-          const a = Math.atan2(ny, nx);
-          this.ebullets.push({
-            x: e.x, y: e.y, vx: Math.cos(a) * CFG.enemies.shooter.bulletSpeed,
-            vy: Math.sin(a) * CFG.enemies.shooter.bulletSpeed,
-            r: 5, dmg: e.dmg, color: '#ff8a6a', t: 0,
-          });
+        if (!hidden) {
+          const [kmin, kmax] = CFG.enemies.shooter.keep;
+          if (d > kmax) { vx = nx * e.speed; vy = ny * e.speed; }
+          else if (d < kmin) { vx = -nx * e.speed; vy = -ny * e.speed; }
+          else { vx = -ny * e.speed * 0.55; vy = nx * e.speed * 0.55; }  // 侧移
+          e.fireT -= dt;
+          if (e.fireT <= 0 && d < 620 && los) {
+            e.fireT = CFG.enemies.shooter.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
+            const a = Math.atan2(ny, nx);
+            this.ebullets.push({
+              x: e.x, y: e.y, vx: Math.cos(a) * CFG.enemies.shooter.bulletSpeed,
+              vy: Math.sin(a) * CFG.enemies.shooter.bulletSpeed,
+              r: 5, dmg: e.dmg, color: '#ff8a6a', t: 0,
+            });
+          }
         }
       } else if (e.type === 'mage') {
-        const kd = CFG.enemies.mage.keepDist;
-        if (d > kd + 40) { vx = nx * e.speed; vy = ny * e.speed; }
-        else if (d < kd - 40) { vx = -nx * e.speed; vy = -ny * e.speed; }
-        else { vx = -ny * e.speed * 0.4; vy = nx * e.speed * 0.4; }
-        e.spawnT -= dt;
-        if (e.spawnT <= 0 && e.adds < CFG.enemies.mage.maxAdds) {
-          e.spawnT = CFG.enemies.mage.spawnCd;
-          e.adds++;
-          const a = rand(0, TAU);
-          this.enemies.push(this.makeEnemy('add', e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 34, e));
+        if (!hidden) {
+          const kd = CFG.enemies.mage.keepDist;
+          if (d > kd + 40) { vx = nx * e.speed; vy = ny * e.speed; }
+          else if (d < kd - 40) { vx = -nx * e.speed; vy = -ny * e.speed; }
+          else { vx = -ny * e.speed * 0.4; vy = nx * e.speed * 0.4; }
+          e.spawnT -= dt;
+          if (e.spawnT <= 0 && e.adds < CFG.enemies.mage.maxAdds) {
+            e.spawnT = CFG.enemies.mage.spawnCd;
+            e.adds++;
+            const a = rand(0, TAU);
+            this.enemies.push(this.makeEnemy('add', e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 34, e));
+          }
         }
       }
 
@@ -1793,6 +1965,7 @@ class Game {
       const sf = e.slowT > 0 ? (1 - (e.slowF || 0.4)) : 1;
       e.x = clamp(e.x + vx * dt * sf, 22, CFG.roomW - 22);
       e.y = clamp(e.y + vy * dt * sf, 22, CFG.roomH - 22);
+      this.resolveTerrain(e, e.r);
 
       // 接触伤害
       if (d < p.r * (p.scale || 1) + e.r + 4 && e.contactCd <= 0) {
@@ -1838,6 +2011,11 @@ class Game {
         }
       }
       if (b.t > 2.5) { this.bullets.splice(i, 1); continue; }
+      if (this.pointBlocked(b.x, b.y)) {
+        this.spawnSpark(b.x, b.y, b.color || '#fff2b0');
+        this.bullets.splice(i, 1);
+        continue;
+      }
       let hit = false;
       for (let j = this.enemies.length - 1; j >= 0; j--) {
         const e = this.enemies[j];
@@ -1865,6 +2043,10 @@ class Game {
       const b = this.ebullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
       if (b.x < 0 || b.x > CFG.roomW || b.y < 0 || b.y > CFG.roomH || b.t > 4) {
+        this.ebullets.splice(i, 1); continue;
+      }
+      if (this.pointBlocked(b.x, b.y)) {
+        this.spawnSpark(b.x, b.y, '#ff8a6a');
         this.ebullets.splice(i, 1); continue;
       }
       if (dist2(b.x, b.y, p.x, p.y) < (p.r * (p.scale || 1) + b.r) * (p.r * (p.scale || 1) + b.r)) {
@@ -1902,20 +2084,30 @@ class Game {
     }
   }
 
-  checkRoomState() {
-    if (this.roomState === 'fight' && this.enemies.length === 0) {
-      this.roomState = 'clear';
-      this.clearBanner = 1.4;
-      // 波次结束：结算本房间掉落的武器
-      for (let i = this.pickups.length - 1; i >= 0; i--) {
-        const k = this.pickups[i];
-        if (k.kind === 'weapon' && k.fromEnemy) {
-          this.pendingWeapons.push(k.wid);
-          this.pickups.splice(i, 1);
-        }
-      }
-      if (this.pendingWeapons.length) this.openWeaponReward();
+  checkRoomState(dt) {
+    if (this.roomState !== 'fight') return;
+    if (this.enemies.length > 0) { this.waveT = 0; return; }
+    if (this.waveIndex < this.totalWaves) {
+      this.waveT += (dt || 0);
+      if (this.waveT >= 1.2) { this.waveT = 0; this.spawnWave(this.waveIndex + 1); }
+      return;
     }
+    this.roomState = 'clear';
+    this.roomCleared = true;
+    this.clearBanner = 1.4;
+    if (this.timerActive && this.roomTimer <= 35) {
+      this.player.energy += 15;
+      this.toast('快速通关（' + this.roomTimer.toFixed(1) + 's）：能量 +15');
+    }
+    // 波次结束：结算本房间掉落的武器
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const k = this.pickups[i];
+      if (k.kind === 'weapon' && k.fromEnemy) {
+        this.pendingWeapons.push(k.wid);
+        this.pickups.splice(i, 1);
+      }
+    }
+    if (this.pendingWeapons.length) this.openWeaponReward();
   }
 
   openWeaponReward() {
@@ -2039,22 +2231,84 @@ class Game {
     }
   }
 
+  /* ---------- 地形 / 2D 模型绘制 ---------- */
+  floorCache() {
+    if (this._floorCv !== undefined) return this._floorCv;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = CFG.roomW; cv.height = CFG.roomH;
+      const fc = cv.getContext('2d');
+      const T = 40;
+      for (let j = 0; j < CFG.roomH / T; j++) for (let i = 0; i < CFG.roomW / T; i++) this.floorTile(fc, i * T, j * T, T, i, j);
+      this._floorCv = cv;
+    } catch (e) { this._floorCv = null; }
+    return this._floorCv;
+  }
+  floorTile(c, x, y, T, i, j) {
+    const h = hash2(i, j);
+    if (h < 0.5) {
+      c.fillStyle = '#1c2138'; c.fillRect(x, y, T, T);
+      c.strokeStyle = 'rgba(90,105,160,0.22)'; c.lineWidth = 1;
+      c.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      if (h < 0.2) { c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.arc(x + 8 + h * 20, y + 10 + h * 18, 3, 0, TAU); c.fill(); }
+    } else {
+      c.fillStyle = '#1a1f36'; c.fillRect(x, y, T, T);
+      c.strokeStyle = 'rgba(70,82,130,0.25)'; c.lineWidth = 1;
+      c.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      c.fillStyle = 'rgba(150,165,220,0.28)';
+      c.fillRect(x + 4, y + 4, 2, 2); c.fillRect(x + T - 6, y + 4, 2, 2);
+      c.fillRect(x + 4, y + T - 6, 2, 2); c.fillRect(x + T - 6, y + T - 6, 2, 2);
+      if (h > 0.82) { c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 6, y + T - 8); c.lineTo(x + 16, y + 8); c.lineTo(x + 24, y + T - 12); c.stroke(); }
+    }
+  }
+  drawBush(c, x, y, r) {
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * TAU + (k % 2) * 0.3;
+      c.fillStyle = k % 2 ? '#245c45' : '#2d7354';
+      c.beginPath(); c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.45, r * 0.52, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#3a8f68'; c.beginPath(); c.ellipse(x, y, r * 0.7, r * 0.55, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(150,240,190,0.28)';
+    for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x - 20 + k * 10, y - 14 + (k % 2) * 8, 3, 0, TAU); c.fill(); }
+  }
+  drawCrate(c, x, y, w, h) {
+    c.fillStyle = '#7a5a34'; rrPath(c, x, y, w, h, 4); c.fill();
+    c.strokeStyle = '#4a3520'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = 'rgba(255,220,160,0.25)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x + 4, y + 4); c.lineTo(x + w - 4, y + h - 4); c.moveTo(x + w - 4, y + 4); c.lineTo(x + 4, y + h - 4); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 3, y + 3, w - 6, 4);
+  }
+  drawLowWall(c, x, y, w, h) {
+    c.fillStyle = '#4a5170'; rrPath(c, x, y, w, h, 6); c.fill();
+    c.strokeStyle = '#2c3150'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 4, y + 4, w - 8, 5);
+    c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x + w * 0.3, y + 8); c.lineTo(x + w * 0.38, y + h - 6); c.lineTo(x + w * 0.5, y + 10); c.stroke();
+  }
+  drawWallBlock(c, x, y, w, h) {
+    c.fillStyle = '#232845'; rrPath(c, x, y, w, h, 6); c.fill();
+    c.strokeStyle = '#3a4076'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(x + 5, y + 5, w - 10, 5);
+    c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(x + 5, y + h - 12, w - 10, 6);
+  }
+
   renderWorld(c, s) {
-    // 地板（径向渐变）
-    const fg = c.createRadialGradient(CFG.roomW / 2, CFG.roomH / 2, 80, CFG.roomW / 2, CFG.roomH / 2, CFG.roomW * 0.7);
-    fg.addColorStop(0, '#20264a');
-    fg.addColorStop(1, '#12152a');
-    c.fillStyle = fg;
-    c.fillRect(0, 0, CFG.roomW, CFG.roomH);
-    // 斜网格
-    c.strokeStyle = 'rgba(100,112,170,0.16)';
-    c.lineWidth = 1;
-    for (let x = 0; x <= CFG.roomW; x += 80) {
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x - 60, CFG.roomH); c.stroke();
+    // 地板贴图（40px 格子，按 hash 随机变体；离屏缓存）
+    const T = 40;
+    const fcv = this.floorCache();
+    if (fcv) c.drawImage(fcv, 0, 0);
+    else {
+      for (let j = 0; j < CFG.roomH / T; j++) {
+        for (let i = 0; i < CFG.roomW / T; i++) this.floorTile(c, i * T, j * T, T, i, j);
+      }
     }
-    for (let y = 0; y <= CFG.roomH + 60; y += 80) {
-      c.beginPath(); c.moveTo(0, y); c.lineTo(CFG.roomW, y - 60); c.stroke();
+    // 地形：草丛 / 掩体 / 墙块
+    for (const b of this.terrain.bushes) this.drawBush(c, b.x, b.y, b.r);
+    for (const cv of this.terrain.covers) {
+      if (cv.kind === 'crate') this.drawCrate(c, cv.x, cv.y, cv.w, cv.h);
+      else this.drawLowWall(c, cv.x, cv.y, cv.w, cv.h);
     }
+    for (const w of this.terrain.walls) this.drawWallBlock(c, w.x, w.y, w.w, w.h);
     // 房间边框 + 内发光
     c.strokeStyle = '#3a4076'; c.lineWidth = 4;
     c.strokeRect(2, 2, CFG.roomW - 4, CFG.roomH - 4);
@@ -2179,6 +2433,15 @@ class Game {
 
     // 敌人
     for (const e of this.enemies) this.drawEnemy(c, e);
+    // 潜行：敌人丢失目标的「?」
+    if (this.hidden) {
+      for (const e of this.enemies) {
+        c.fillStyle = 'rgba(255,255,255,0.92)';
+        c.beginPath(); c.arc(e.x, e.y - e.r - 22, 11, 0, TAU); c.fill();
+        c.fillStyle = '#10131f'; c.font = 'bold 14px "Microsoft YaHei"'; c.textAlign = 'center';
+        c.fillText('?', e.x, e.y - e.r - 17);
+      }
+    }
     // 玩家
     this.drawPlayer(c);
     // 静电场光环
@@ -2242,13 +2505,49 @@ class Game {
   }
 
   drawEnemy(c, e) {
-    c.shadowColor = e.type === 'elite' ? '#e0a14a' : e.type === 'boss' ? '#7cf2c8' : e.color;
+    const ms = e.r / 13;
+    const tint = e.hurtT > 0;
+    const col = e.color || '#e05b4a';
+    c.save();
+    c.translate(e.x, e.y);
+    c.scale(ms, ms);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 10, 14, 5, 0, 0, TAU); c.fill();
+    c.shadowColor = e.type === 'elite' ? '#e0a14a' : e.type === 'boss' ? '#7cf2c8' : col;
     c.shadowBlur = (e.type === 'elite' || e.type === 'boss') ? 18 : 8;
-    c.fillStyle = e.hurtT > 0 ? '#ffffff' : e.color;
-    c.beginPath(); c.arc(e.x, e.y, e.r, 0, TAU); c.fill();
+    if (e.type === 'tank') {
+      c.fillStyle = tint ? '#ffffff' : col; rrPath(c, -18, -14, 36, 30, 10); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.25)'; rrPath(c, -18, -2, 36, 6, 2); c.fill();
+      c.fillStyle = '#d8c9a0'; c.beginPath(); c.arc(-10, -10, 5, 0, TAU); c.arc(10, -10, 5, 0, TAU); c.fill();
+      c.fillStyle = '#2a2438'; c.beginPath(); c.arc(-5, -6, 1.8, 0, TAU); c.arc(5, -6, 1.8, 0, TAU); c.fill();
+    } else if (e.type === 'mage') {
+      c.fillStyle = '#4d2f80'; c.beginPath(); c.moveTo(-14, 12); c.lineTo(0, -16); c.lineTo(14, 12); c.closePath(); c.fill();
+      c.fillStyle = tint ? '#ffffff' : col; c.beginPath(); c.moveTo(-8, 12); c.lineTo(0, -4); c.lineTo(8, 12); c.closePath(); c.fill();
+      c.fillStyle = '#2a1a4d'; c.beginPath(); c.moveTo(-10, -12); c.lineTo(0, -30); c.lineTo(10, -12); c.closePath(); c.fill();
+      c.strokeStyle = '#c9a227'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(12, -4); c.lineTo(20, -30); c.stroke();
+      c.fillStyle = '#e0e8ff'; c.shadowColor = '#aef'; c.shadowBlur = 8; c.beginPath(); c.arc(20, -32, 4, 0, TAU); c.fill(); c.shadowBlur = 0;
+    } else if (e.type === 'assassin') {
+      c.fillStyle = '#5a1f5c'; rrPath(c, -10, -10, 20, 22, 8); c.fill();
+      c.fillStyle = tint ? '#ffffff' : col; c.beginPath(); c.arc(0, -14, 10, 0, TAU); c.fill();
+      c.fillStyle = '#2a1030'; c.beginPath(); c.arc(0, -16, 10, Math.PI, TAU); c.fill();
+      c.strokeStyle = '#ffd2ff'; c.lineWidth = 2; c.beginPath(); c.moveTo(-10, -2); c.lineTo(-22, 4); c.moveTo(10, -2); c.lineTo(22, 4); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(-4, -13, 1.6, 0, TAU); c.arc(4, -13, 1.6, 0, TAU); c.fill();
+    } else if (e.type === 'shooter') {
+      c.fillStyle = tint ? '#ffffff' : col; rrPath(c, -11, -8, 22, 20, 8); c.fill();
+      c.fillStyle = '#2c3f6e'; c.beginPath(); c.arc(0, -20, 10, Math.PI, TAU); c.fill();
+      c.fillStyle = '#f2e9d8'; c.beginPath(); c.arc(0, -16, 8, 0, TAU); c.fill();
+      c.fillStyle = '#17243a'; c.beginPath(); c.arc(-3, -16, 1.5, 0, TAU); c.arc(3, -16, 1.5, 0, TAU); c.fill();
+      c.strokeStyle = '#10131f'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(-6, -2); c.lineTo(-24, -2); c.stroke();
+    } else {
+      c.fillStyle = tint ? '#ffffff' : col; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.arc(0, 2, 13, 0, Math.PI); c.fill();
+      c.fillStyle = '#2a1020'; c.beginPath(); c.arc(-5, -3, 1.8, 0, TAU); c.arc(5, -3, 1.8, 0, TAU); c.fill();
+      c.strokeStyle = '#2a1020'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(-8, -9); c.lineTo(-2, -6); c.moveTo(8, -9); c.lineTo(2, -6); c.stroke();
+      if (e.type === 'boss') { c.strokeStyle = 'rgba(124,242,200,0.8)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.stroke(); }
+      if (e.type === 'elite') { c.strokeStyle = '#e0a14a'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 19, 0, TAU); c.stroke(); }
+    }
     c.shadowBlur = 0; c.shadowColor = 'transparent';
-    c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 2;
-    c.stroke();
+    c.restore();
     if (e.type === 'elite') {
       c.strokeStyle = '#e0a14a'; c.lineWidth = 3;
       c.beginPath(); c.arc(e.x, e.y, e.r + 6, 0, TAU); c.stroke();
@@ -2278,14 +2577,14 @@ class Game {
     const p = this.player;
     const pr = p.r * (p.scale || 1);
     const blink = p.iframe > 0 && Math.floor(this.time * 20) % 2 === 0;
+    const hidd = this.hidden;
+    const fx = Math.cos(p.face), fy = Math.sin(p.face);
     // 出生光圈
     if (p.spawnT > 0) {
       c.strokeStyle = `rgba(124,242,200,${Math.min(1, p.spawnT)})`;
       c.lineWidth = 3;
       c.beginPath(); c.arc(p.x, p.y, pr + 14 + (2 - p.spawnT) * 14, 0, TAU); c.stroke();
     }
-    if (blink) c.globalAlpha = 0.4;
-    const fx = Math.cos(p.face), fy = Math.sin(p.face);
     // 冲刺残影
     if (p.dashT > 0) {
       c.globalAlpha = 0.25;
@@ -2293,36 +2592,48 @@ class Game {
       c.beginPath();
       c.ellipse(p.x - (p.dx || 0) * pr * 2.2, p.y - (p.dy || 0) * pr * 2.2, pr * 1.1, pr * 0.8, p.face, 0, TAU);
       c.fill();
-      c.globalAlpha = blink ? 0.4 : 1;
+      c.globalAlpha = 1;
     }
-    // 人形占位：身体椭圆（发光）
+    c.globalAlpha = hidd ? 0.45 : (blink ? 0.4 : 1);
+    // 2D 模型：兜帽主角
+    const s = pr / 14;
+    c.save();
+    c.translate(p.x, p.y);
+    c.scale(s, s);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(0, 10, 15, 6, 0, 0, TAU); c.fill();
     c.shadowColor = '#7cf2c8'; c.shadowBlur = 16;
-    c.fillStyle = '#7cf2c8';
-    c.beginPath();
-    c.ellipse(p.x - fx * 3, p.y - fy * 3, pr * 1.15, pr * 0.85, p.face, 0, TAU);
-    c.fill();
+    c.fillStyle = '#1f6f5c'; rrPath(c, -13, -8, 26, 22, 9); c.fill();
+    c.fillStyle = '#3fd6a0'; rrPath(c, -10, -6, 20, 18, 8); c.fill();
     c.shadowBlur = 0; c.shadowColor = 'transparent';
-    c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 2; c.stroke();
-    // 头
-    c.fillStyle = '#eafff6';
-    c.beginPath();
-    c.arc(p.x + fx * pr * 0.55, p.y + fy * pr * 0.55, pr * 0.45, 0, TAU);
-    c.fill();
-    // 枪口
-    c.strokeStyle = '#0d0f1a'; c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(p.x + fx * pr * 0.4, p.y + fy * pr * 0.4);
-    c.lineTo(p.x + fx * (pr + 14), p.y + fy * (pr + 14));
-    c.stroke();
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(-10, -1, 20, 3);
+    c.fillStyle = '#f2e9d8'; c.beginPath(); c.arc(0, -20, 11, 0, TAU); c.fill();
+    c.fillStyle = '#7cf2c8'; c.beginPath(); c.arc(0, -24, 11, Math.PI, TAU); c.fill();
+    c.fillStyle = '#17243a'; c.beginPath(); c.arc(-4, -19, 1.6, 0, TAU); c.arc(4, -19, 1.6, 0, TAU); c.fill();
+    c.restore();
     c.globalAlpha = 1;
+    // 枪口朝向
+    c.strokeStyle = '#10131f'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(p.x + fx * pr * 0.35, p.y + fy * pr * 0.35);
+    c.lineTo(p.x + fx * (pr + 12), p.y + fy * (pr + 12));
+    c.stroke();
+    c.fillStyle = '#e0a14a';
+    c.fillRect(p.x + fx * pr * 1.05 - 2, p.y + fy * pr * 1.05 - 2, 5, 5);
     // 高亮白圈
-    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2;
     c.beginPath(); c.arc(p.x, p.y, pr + 4, 0, TAU); c.stroke();
     // 「你」标签
     c.font = 'bold 13px "Microsoft YaHei"';
     c.textAlign = 'center';
     c.fillStyle = '#ffffff';
     c.fillText('你', p.x, p.y - pr - 16);
+    // 潜行标签
+    if (hidd) {
+      c.fillStyle = 'rgba(14,16,32,0.85)'; rrPath(c, p.x - 30, p.y - pr - 44, 60, 22, 6); c.fill();
+      c.strokeStyle = '#7cf2c8'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#7cf2c8'; c.font = 'bold 12px "Microsoft YaHei"'; c.textAlign = 'center';
+      c.fillText('潜行中', p.x, p.y - pr - 28);
+    }
     // 冲刺冷却圈
     if (p.dashCd > 0) {
       const r = pr + 10;
@@ -2359,9 +2670,14 @@ class Game {
     hpEl.style.background = ratio > 0.5 ? 'linear-gradient(90deg,#3fd6a0,#7cf2c8)'
       : ratio > 0.25 ? 'linear-gradient(90deg,#e0a14a,#f2d47c)' : 'linear-gradient(90deg,#e05b4a,#ff8a6a)';
     hpTxt.textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+    const mm = Math.floor(this.roomTimer / 60), ss = Math.floor(this.roomTimer % 60);
+    const timeStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     info.textContent = (this.endless ? '无尽·第' + Math.max(1, this.endlessWave) + '波 · ' : '') +
-      `房间 ${this.roomIdx + 1}/${CFG.rooms.length} · 击杀 ${this.kills}` +
-      (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '');
+      `房间 ${this.roomIdx + 1}/${CFG.rooms.length}` +
+      (this.totalWaves > 1 ? ' · 波次 ' + Math.min(this.waveIndex, this.totalWaves) + '/' + this.totalWaves : '') +
+      ` · 击杀 ${this.kills}` +
+      (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '') +
+      (this.timerActive ? ' · ⏱ ' + timeStr + (this.corruption > 0 ? ' · 侵蚀 ' + this.corruption + '层(-' + this.corruption + '/s)' : '') : '');
     const eb = document.getElementById('energy');
     if (eb) eb.textContent = '能量 ' + p.energy + ' · 汇能聚变 ' + p.converges.length;
     const xpEl = document.getElementById('xp');

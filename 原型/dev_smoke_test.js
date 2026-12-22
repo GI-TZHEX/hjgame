@@ -486,6 +486,7 @@ g.reset();
 g.roomIdx = 0;
 g.spawnRoom();
 g.enemies = [];
+g.waveIndex = g.totalWaves;
 g.pendingWeapons = ['sniper'];
 g.checkRoomState();
 if (!g.player.weapons.includes('sniper')) { console.error('FAIL: weapon reward'); process.exit(1); }
@@ -514,7 +515,64 @@ for (let i = 0; i < 120; i++) g.updateEnemies(0.016);
 if (g.enemies.length !== 2) { console.error('FAIL: new enemies'); process.exit(1); }
 if (g.enemies[0].x >= 400) { console.error('FAIL: tank chase'); process.exit(1); }
 console.log('ENEMY2_OK tankX=' + g.enemies[0].x.toFixed(0));
+
+// 新系统：地形碰撞 / 视线 / 潜行
+g.reset();
+g.terrain = { walls: [{ x: 500, y: 300, w: 60, h: 60 }], covers: [{ x: 300, y: 500, w: 80, h: 40, kind: 'wall' }], bushes: [{ x: 300, y: 340, r: 60 }] };
+if (!g.circleBlocked(520, 320, 10) || g.circleBlocked(200, 200, 10)) { console.error('FAIL: terrain block'); process.exit(1); }
+if (g.hasLOS(100, 340, 560, 330) || !g.hasLOS(100, 340, 100, 500)) { console.error('FAIL: LOS'); process.exit(1); }
+const ent = { x: 505, y: 330 };
+g.resolveTerrain(ent, 14);
+if (g.circleRectHit(ent.x, ent.y, 13, g.terrain.walls[0])) { console.error('FAIL: terrain resolve'); process.exit(1); }
+g.enemies = [];
+g.player.x = 300; g.player.y = 340;
+g.updatePlayer(0.016);
+if (!g.hidden) { console.error('FAIL: hidden'); process.exit(1); }
+g.revealT = 1.5;
+g.updatePlayer(0.016);
+if (g.hidden) { console.error('FAIL: reveal'); process.exit(1); }
+console.log('TERRAIN_HIDE_OK');
+
+// 波次推进
+g.reset();
+g.roomIdx = 0;
+g.spawnRoom();
+if (g.totalWaves !== 2 || g.waveIndex !== 1) { console.error('FAIL: waves init ' + g.totalWaves + '/' + g.waveIndex); process.exit(1); }
+g.enemies = [];
+g.checkRoomState(1.5);
+if (g.waveIndex !== 2 || g.enemies.length === 0) { console.error('FAIL: wave2'); process.exit(1); }
+g.enemies = [];
+g.checkRoomState(0.1);
+if (g.roomState !== 'clear') { console.error('FAIL: wave clear'); process.exit(1); }
+console.log('WAVES_OK');
+
+// 计时侵蚀 & 快速奖励
+g.reset();
+g.roomIdx = 0;
+g.spawnRoom();
+g.enemies = [];
+g.waveIndex = g.totalWaves;
+g.roomTimer = 20;
+const en0 = g.player.energy;
+g.checkRoomState(0.1);
+if (g.player.energy !== en0 + 15) { console.error('FAIL: fast reward'); process.exit(1); }
+g.roomTimer = 50; g.roomCleared = false; g.timerActive = true; g.enemies = [];
+const hp0t = g.player.hp;
+g.updatePlayer(0.016);
+if (g.corruption < 1) { console.error('FAIL: corruption'); process.exit(1); }
+if (!(g.player.hp < hp0t)) { console.error('FAIL: corruption dmg'); process.exit(1); }
+console.log('TIMER_OK corruption=' + g.corruption + ' hp=' + g.player.hp.toFixed(1));
 g.touch.aiming = false;
 g.touch.moveVec = { x: 0, y: 0 };
 g.touchActive = false;
 g.reset();
+
+// 渲染冒烟：新 2D 模型 / 地形 / 潜行绘制
+g.reset();
+g.roomIdx = 0;
+g.spawnRoom();
+g.render();
+g.hidden = true;
+g.render();
+g.update(0.016);
+console.log('RENDER_OK');

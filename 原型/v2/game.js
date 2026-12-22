@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -82,7 +82,7 @@
         if (e.button === 2) this.mouse.right = false;
       });
       this.cv.addEventListener('contextmenu', e => e.preventDefault());
-      window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; });
+      window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; if (this.state === 'play') this.paused = true; });
     }
 
     /* ---------------- 音效（WebAudio 合成，无素材） ---------------- */
@@ -213,6 +213,9 @@
       if (p.aegisT > 0) s.dmg += 0.5;
       if (f.wind && p.windT > 0) s.rate += 0.4;
       if (f.vampire) s.leech *= 2;
+      if (f.backwater) s.critMul = 2.5;
+      if (f.fury && p.bloodrageT > 0) s.rate += 0.3;
+      if (f.swallow && p.swallowT > 0) s.crit += 0.35;
       this.st = s;
     }
     recalcFusions(announce) {
@@ -429,6 +432,7 @@
         this.addEnergy(12);
         this.slowT = Math.max(this.slowT, 0.34);
         p.critReady = true;
+        p.swallowT = 1.5;
         this.banner('极限闪避', '#ffe9a0');
         this.sfx('dash');
         this.floats.push({ x: p.x, y: p.y - 30, vy: -50, life: 0.6, max: 0.6, text: '极限闪避', color: '#ffe9a0', size: 16 });
@@ -456,6 +460,7 @@
       p.bloodrageT = Math.max(0, p.bloodrageT - dt);
       p.windT = Math.max(0, p.windT - dt);
       p.boilT = Math.max(0, (p.boilT || 0) - dt);
+      p.swallowT = Math.max(0, (p.swallowT || 0) - dt);
       p.aegisT = Math.max(0, p.aegisT - dt);
       p.dashCd = Math.max(0, p.dashCd - dt);
       p.atkCd = Math.max(0, p.atkCd - dt);
@@ -685,7 +690,8 @@
       }
     }
     chainLightning(from, n, dmg) {
-      const cands = this.enemies.filter(e => e !== from && !e.dead).sort((a, b) => dist2(from.x, from.y, a.x, a.y) - dist2(from.x, from.y, b.x, b.y)).slice(0, n);
+      const n2 = n + ((this.fusions && this.fusions.stormchain) ? 1 : 0);
+      const cands = this.enemies.filter(e => e !== from && !e.dead).sort((a, b) => dist2(from.x, from.y, a.x, a.y) - dist2(from.x, from.y, b.x, b.y)).slice(0, n2);
       for (const e of cands) {
         this.lines.push({ x1: from.x, y1: from.y, x2: e.x, y2: e.y, life: 0.16, max: 0.16 });
         const crit = !!(this.fusions && this.fusions.supercon && (e.stunT > 0 || e.frostN >= 3));
@@ -979,6 +985,7 @@
           this.teles.push({ x: tx, y: ty, r: 80, t: 0.5 + i * 0.07, dur: 0.5 + i * 0.07, dmg: 42 * gain, friendly: true });
         }
       }
+      if (this.fusions && this.fusions.echo) p.energy = Math.max(p.energy, 25);
       this.updateHud();
     }
 

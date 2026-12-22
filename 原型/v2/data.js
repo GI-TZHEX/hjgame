@@ -1,4 +1,4 @@
-﻿/* 汇界 · 逆命 v2.0 —— 数据定义
+/* 汇界 · 逆命 v2.0 —— 数据定义
  * 设计核心：血线蹦迪 + 技巧(擦弹/极限闪避/蓄力) + 无限聚变
  */
 const D = {
@@ -69,6 +69,11 @@ const D = {
     { id: 'detonate', name: '殉爆', need: ['explode', 'burn'],    desc: '爆炸附带灼烧；灼烧敌人死亡时爆炸' },
     { id: 'iceburst', name: '冰爆', need: ['frost', 'explode'],   desc: '冻结敌人死亡时冰爆 70 范围' },
     { id: 'storm',    name: '雷暴', need: ['arc', 'haste'],       desc: '雷引改为每 3 次命中触发' },
+    { id: 'backwater', name: '背水', need: ['crit', 'glass'],     desc: '暴击伤害 ×2.5（更赌命）' },
+    { id: 'echo',     name: '回响', need: ['energy', 'ult'],      desc: '残响结束后返还 25 能量' },
+    { id: 'fury',     name: '狂血', need: ['bloodrage', 'frenzy'], desc: '受伤后 3 秒内攻速 +30%' },
+    { id: 'swallow',  name: '燕返', need: ['dash', 'graze'],      desc: '极限闪避后 1.5 秒暴击率 +35%' },
+    { id: 'stormchain', name: '连锁', need: ['arc', 'bounce'],    desc: '雷引额外多弹射 1 个目标' },
   ],
 
   enemies: {

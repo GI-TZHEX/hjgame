@@ -327,8 +327,10 @@ class Game {
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     document.getElementById('startBtn').addEventListener('click', () => {
-      if (this.state === 'title' || this.state === 'gameover' || this.state === 'victory') this.reset();
+      if (this.state === 'title') { this.menuPick = true; return; }
+      if (this.state === 'gameover' || this.state === 'victory') this.reset();
     });
+    document.getElementById('modeBack').addEventListener('click', () => { this.menuPick = false; });
     // 共鸣祭坛面板
     const panel = document.getElementById('altarPanel');
     if (panel) {
@@ -364,9 +366,9 @@ class Game {
     // 撤离点选择
     document.getElementById('continueBtn').addEventListener('click', () => this.chooseContinue());
     document.getElementById('extractBtn').addEventListener('click', () => this.chooseExtract());
-    // 模式切换
-    document.getElementById('modeNormal').addEventListener('click', () => { this.endless = false; });
-    document.getElementById('modeEndless').addEventListener('click', () => { this.endless = true; });
+    // 模式选择（开始游戏 → 选择普通/无尽）
+    document.getElementById('modeNormal').addEventListener('click', () => { this.endless = false; this.menuPick = false; this.reset(); });
+    document.getElementById('modeEndless').addEventListener('click', () => { this.endless = true; this.menuPick = false; this.reset(); });
     // 调试控制台
     document.getElementById('cEnergy').addEventListener('click', () => this.consoleEnergy());
     document.getElementById('cConverge').addEventListener('click', () => this.consoleConverge());
@@ -413,6 +415,9 @@ class Game {
     this.runStability = 0;
     this.victoryType = 'clear';
     const save = this.loadSave();
+    this.metaLevel = Math.max(1, Math.floor(save.level || 1));
+    this.metaXp = save.xp || 0;
+    this.menuPick = false;
     const t = save.talents || {};
     this.talentFx = {};
     this.talentGift = 0;
@@ -449,6 +454,7 @@ class Game {
       energy: 0, converges: [], weapon: 'pistol', weapons: ['pistol'],
       stones: {}, meleeCd: 0, scale: 1,
     };
+    if (this.metaLevel > 1) { this.player.maxHp += (this.metaLevel - 1); this.player.hp = this.player.maxHp; }
     this.bullets = [];
     this.ebullets = [];
     this.enemies = [];
@@ -459,7 +465,8 @@ class Game {
     this.shake = 0;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
-    this.terrain = { walls: [], covers: [], bushes: [] };
+    this.wavePending = null;
+    this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.hidden = false; this.inBush = false; this.revealT = 0;
     this.roomState = 'fight';     // fight | clear
     this.state = 'playing';
@@ -497,7 +504,7 @@ class Game {
     this.altar = null;
     this.revealT = 0; this.hidden = false; this.inBush = false;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
-    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
+    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = []; this.wavePending = null;
     this.genTerrain(def);
     if (def.altar) {
       this.altar = { x: CFG.roomW / 2, y: CFG.roomH / 2 };
@@ -568,6 +575,7 @@ class Game {
   spawnWave(n) {
     this.waveIndex = n;
     const plan = this.wavePlan[n - 1] || [];
+    const markers = [];
     for (const [type, cnt] of plan) {
       for (let i = 0; i < cnt; i++) {
         let x = CFG.roomW * 0.7, y = CFG.roomH / 2;
@@ -576,27 +584,73 @@ class Game {
           y = rand(50, CFG.roomH - 50);
           if (dist2(x, y, this.player.x, this.player.y) > 200 * 200 && !this.circleBlocked(x, y, 24)) break;
         }
-        this.enemies.push(this.makeEnemy(type, x, y, null));
+        markers.push({ x, y, type });
       }
     }
-    if (n > 1) this.toast('第 ' + n + ' 波来袭！');
+    this.wavePending = { n, markers, t: 1.5 };
+    if (n > 1) this.toast('第 ' + n + ' 波即将来袭——注意出生预警');
   }
 
-  /* ---------- 地形（墙块/掩体/草丛） ---------- */
+  flushWave() {
+    const wp = this.wavePending;
+    if (!wp) return;
+    this.wavePending = null;
+    for (const m of wp.markers) {
+      let e;
+      if (m.type === 'boss') {
+        e = this.makeBoss();
+        if (m.hpM) { e.hp *= m.hpM; e.maxHp *= m.hpM; e.dmg *= m.dmgM; e.speed *= m.spdM; }
+        if (this.talentFx.firstBossExecute && !this.bossExecUsed) {
+          this.bossExecUsed = true;
+          e.hp = Math.ceil(e.hp / 2); e.maxHp = Math.ceil(e.maxHp / 2);
+          this.toast('处刑者：首个 Boss 生命减半！');
+        }
+      } else if (m.type === 'elite') {
+        e = this.makeElite();
+        if (m.hpM) { e.hp *= m.hpM; e.maxHp *= m.hpM; e.dmg *= m.dmgM; e.speed *= m.spdM; }
+      } else {
+        e = this.makeEnemy(m.type, m.x, m.y, null);
+        if (m.hpM) { e.hp *= m.hpM; e.maxHp *= m.hpM; e.dmg *= m.dmgM; e.speed *= m.spdM; }
+      }
+      this.enemies.push(e);
+    }
+    if (wp.n > 1) this.toast('第 ' + wp.n + ' 波来袭！');
+  }
+
+  /* ---------- 地形（墙块/掩体/草丛/深渊/尖刺） ---------- */
   genTerrain(def) {
-    const t = { walls: [], covers: [], bushes: [] };
+    const t = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.terrain = t;
     if (!(def.mobs || def.elite)) return;   // 祭坛/商店/宝箱/集结/Boss 房保持空旷
     const templates = [
-      { walls: [[360, 180, 60, 60], [360, 460, 60, 60], [620, 180, 60, 60], [620, 460, 60, 60]], covers: [[760, 480, 40, 90, 'wall']] },
-      { walls: [], covers: [[360, 260, 140, 40, 'wall'], [700, 430, 140, 40, 'wall'], [520, 520, 64, 64, 'crate'], [860, 180, 64, 64, 'crate']] },
-      { walls: [], covers: [[640, 300, 70, 36, 'wall']], bushes: [[300, 340, 58], [560, 180, 56], [760, 520, 56], [940, 300, 54]] },
-      { walls: [[600, 240, 80, 160]], covers: [[400, 440, 120, 36, 'wall'], [860, 220, 140, 36, 'wall']], bushes: [[300, 560, 52], [980, 500, 52], [320, 200, 52]] },
+      { walls: [[320, 200, 56, 56], [320, 440, 56, 56], [760, 200, 56, 56], [760, 440, 56, 56]],
+        covers: [[420, 300, 110, 32, 'wall'], [660, 380, 110, 32, 'wall'], [600, 120, 48, 48, 'crate']] },
+      { walls: [],
+        covers: [[300, 250, 120, 36, 'wall'], [300, 470, 120, 36, 'wall'], [700, 180, 36, 90, 'wall'], [700, 420, 36, 90, 'wall'], [540, 300, 64, 64, 'crate'], [820, 300, 64, 64, 'barrel']],
+        bushes: [[980, 340, 50]] },
+      { walls: [], covers: [[600, 320, 70, 36, 'wall'], [420, 520, 64, 64, 'crate']],
+        bushes: [[280, 340, 56], [520, 180, 54], [720, 500, 54], [920, 260, 54]] },
+      { walls: [[560, 220, 80, 120]], covers: [[400, 420, 110, 34, 'wall'], [800, 220, 110, 34, 'wall'], [900, 420, 64, 64, 'barrel']],
+        bushes: [[280, 560, 50], [980, 520, 50], [280, 180, 50]] },
+      { walls: [[340, 120, 50, 160], [340, 400, 50, 160], [780, 120, 50, 160], [780, 400, 50, 160]],
+        covers: [[470, 300, 64, 64, 'crate'], [640, 300, 64, 64, 'crate']], bushes: [[580, 560, 50]] },
+      { walls: [], covers: [[300, 250, 64, 64, 'crate'], [860, 350, 64, 64, 'crate'], [540, 140, 120, 36, 'wall']],
+        bushes: [[980, 540, 50], [220, 500, 50]],
+        pits: [[520, 430, 120, 90], [780, 150, 100, 80]],
+        spikes: [[400, 300, 120, 36]] },
     ];
     const tpl = templates[Math.floor(Math.random() * templates.length)];
     for (const w of (tpl.walls || [])) t.walls.push({ x: w[0], y: w[1], w: w[2], h: w[3] });
-    for (const cv of (tpl.covers || [])) t.covers.push({ x: cv[0], y: cv[1], w: cv[2], h: cv[3], kind: cv[4] });
+    for (const cv of (tpl.covers || [])) {
+      const kind = cv[4];
+      const cobj = { x: cv[0], y: cv[1], w: cv[2], h: cv[3], kind };
+      if (kind === 'crate') { cobj.hp = 40; cobj.maxHp = 40; }
+      else if (kind === 'barrel') { cobj.hp = 30; cobj.maxHp = 30; }
+      t.covers.push(cobj);
+    }
     for (const b of (tpl.bushes || [])) t.bushes.push({ x: b[0], y: b[1], r: b[2] });
+    for (const pt of (tpl.pits || [])) t.pits.push({ x: pt[0], y: pt[1], w: pt[2], h: pt[3] });
+    for (const sp of (tpl.spikes || [])) t.spikes.push({ x: sp[0], y: sp[1], w: sp[2], h: sp[3] });
   }
 
   circleRectHit(x, y, r, rc) {
@@ -629,10 +683,24 @@ class Game {
       }
     }
   }
+  blockAt(x, y) {
+    for (const w of this.terrain.walls) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) return w;
+    for (const cv of this.terrain.covers) if (x > cv.x && x < cv.x + cv.w && y > cv.y && y < cv.y + cv.h) return cv;
+    return null;
+  }
   pointBlocked(x, y) {
-    for (const w of this.terrain.walls) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) return true;
-    for (const cv of this.terrain.covers) if (x > cv.x && x < cv.x + cv.w && y > cv.y && y < cv.y + cv.h) return true;
-    return false;
+    return !!this.blockAt(x, y);
+  }
+  damageProp(rc, dmg) {
+    if (rc.hp === undefined) return;
+    rc.hp -= dmg;
+    this.spawnSpark(rc.x + rc.w / 2, rc.y + rc.h / 2, '#ffd27c');
+    if (rc.hp <= 0) {
+      const idx = this.terrain.covers.indexOf(rc);
+      if (idx >= 0) this.terrain.covers.splice(idx, 1);
+      this.spawnShards(rc.x + rc.w / 2, rc.y + rc.h / 2, rc.kind === 'barrel' ? '#e05b4a' : '#b98a52', 14);
+      if (rc.kind === 'barrel') { this.aoeDamage(rc.x + rc.w / 2, rc.y + rc.h / 2, 90, 30); this.toast('油桶爆炸！'); }
+    }
   }
   hasLOS(x1, y1, x2, y2) {
     const steps = 18;
@@ -818,6 +886,7 @@ class Game {
     let dm = dmg * (1 + this.levelStats.dmg) * (1 + (d.dmg || 0));
     if (this.roomFx && this.roomFx.takeDmgMul) dm *= this.roomFx.takeDmgMul;
     dm *= (1 + ((d.emptySlotDmg || 0) * (2 - p.weapons.length)));
+    dm *= 1 + Math.min(0.3, Math.max(0, (this.metaLevel || 1) - 1) * 0.01);
     if ((d.berserk || 0) > 0 && p.hp < p.maxHp * 0.3) {
       dm *= (1 + d.berserk);
     }
@@ -1001,6 +1070,16 @@ class Game {
   saveGame(s) {
     try { localStorage.setItem('hujie_save', JSON.stringify(s)); } catch (e) { /* 存储失败忽略 */ }
   }
+  xpNeedMeta(lv) { return 80 + (lv - 1) * 60; }
+  grantMetaXp(amount) {
+    const save = this.loadSave();
+    save.xp = (save.xp || 0) + Math.max(0, Math.floor(amount));
+    save.level = Math.max(1, save.level || 1);
+    while (save.xp >= this.xpNeedMeta(save.level)) { save.xp -= this.xpNeedMeta(save.level); save.level++; }
+    this.saveGame(save);
+    this.metaLevel = save.level;
+    this.metaXp = save.xp;
+  }
   buyTalent(id) {
     const save = this.loadSave();
     if (!save.talents) save.talents = {};
@@ -1162,7 +1241,7 @@ class Game {
     if (f.sizeMul) e.r *= f.sizeMul;
   }
   beginRoomAffix() {
-    if (this.state !== 'playing' || this.enemies.length === 0) return;
+    if (this.state !== 'playing' || (this.enemies.length === 0 && !this.wavePending)) return;
     const pool = CFG.affixes.slice();
     this.affixOptions = [];
     for (let i = 0; i < 3; i++) {
@@ -1363,8 +1442,8 @@ class Game {
     this.player.x = 100; this.player.y = CFG.roomH / 2;
     this.revealT = 0; this.hidden = false; this.inBush = false;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
-    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
-    this.terrain = { walls: [], covers: [], bushes: [] };
+    this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = []; this.wavePending = null;
+    this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.endlessWave++;
     const w = this.endlessWave;
     const ec = CFG.endless;
@@ -1377,24 +1456,14 @@ class Game {
       return;
     }
     if (w % ec.bossEvery === 0) {
-      const b = this.makeBoss();
-      b.hp *= hpM; b.maxHp *= hpM; b.dmg *= dmgM; b.speed *= spdM;
-      if (this.talentFx.firstBossExecute && !this.bossExecUsed) {
-        this.bossExecUsed = true;
-        b.hp = Math.ceil(b.hp / 2);
-        b.maxHp = Math.ceil(b.maxHp / 2);
-        this.toast('处刑者：首个 Boss 生命减半！');
-      }
-      this.enemies.push(b);
-      this.totalWaves = 1; this.waveIndex = 1;
+      this.wavePending = { n: w, markers: [{ x: CFG.roomW * 0.62, y: CFG.roomH / 2, type: 'boss', hpM, dmgM, spdM }], t: 1.5 };
       return;
     }
     this.genTerrain({ mobs: [['chaser', 1]] });
     this.timerActive = true; this.totalWaves = 1; this.waveIndex = 1;
+    const markers = [];
     if (w % ec.eliteEvery === 0) {
-      const el = this.makeElite();
-      el.hp *= hpM; el.maxHp *= hpM; el.dmg *= dmgM; el.speed *= spdM;
-      this.enemies.push(el);
+      markers.push({ x: CFG.roomW * 0.62, y: CFG.roomH / 2, type: 'elite', hpM, dmgM, spdM });
     }
     const n = Math.min(12, Math.round(ec.waveMobBase + (w - 1) * ec.waveMobStep));
     const types = ['chaser', 'shooter', 'mage', 'assassin', 'tank'];
@@ -1406,10 +1475,9 @@ class Game {
         y = rand(50, CFG.roomH - 50);
         if (dist2(x, y, this.player.x, this.player.y) > 200 * 200 && !this.circleBlocked(x, y, 24)) break;
       }
-      const e = this.makeEnemy(type, x, y, null);
-      e.hp *= hpM; e.maxHp *= hpM; e.dmg *= dmgM; e.speed *= spdM;
-      this.enemies.push(e);
+      markers.push({ x, y, type, hpM, dmgM, spdM });
     }
+    this.wavePending = { n: w, markers, t: 1.5 };
     if (withAffix) this.beginRoomAffix();
   }
 
@@ -1522,6 +1590,8 @@ class Game {
     this.state = 'gameover';
     const pts = Math.max(1, Math.floor((this.roomIdx + 1) / 2));
     this.runStability = pts;
+    this.runMetaXp = this.kills * 3 + this.roomIdx * 4 + 2;
+    this.grantMetaXp(this.runMetaXp);
     const save = this.loadSave();
     save.stability = (save.stability || 0) + pts;
     this.saveGame(save);
@@ -1535,6 +1605,8 @@ class Game {
     this.runStability = pts;
     this.victoryType = type;
     this.state = 'victory';
+    this.runMetaXp = this.kills * 3 + this.roomIdx * 4 + (type === 'clear' ? 25 : 10);
+    this.grantMetaXp(this.runMetaXp);
     const save = this.loadSave();
     save.stability = (save.stability || 0) + pts;
     this.saveGame(save);
@@ -1628,6 +1700,7 @@ class Game {
       if (this.meleeFx[i].life <= 0) this.meleeFx.splice(i, 1);
     }
     if (this.state === 'playing') {
+      if (this.wavePending) { this.wavePending.t -= dt; if (this.wavePending.t <= 0) this.flushWave(); }
       this.updatePlayer(dt);
       this.updateEnemies(dt);
       this.updateBullets(dt);
@@ -1732,6 +1805,13 @@ class Game {
     }
     this.inBush = inBush;
     this.hidden = inBush && this.revealT <= 0;
+    if (this.hidden) p.hp = Math.min(p.maxHp, p.hp + 1.5 * dt);
+    for (const pt of this.terrain.pits) {
+      if (p.x > pt.x && p.x < pt.x + pt.w && p.y > pt.y && p.y < pt.y + pt.h) { this.toast('坠入深渊……'); this.die(); return; }
+    }
+    for (const sp of this.terrain.spikes) {
+      if (p.x > sp.x && p.x < sp.x + sp.w && p.y > sp.y && p.y < sp.y + sp.h) { this.hurtPlayer(8); break; }
+    }
     if (this.timerActive && !this.roomCleared) {
       this.roomTimer += dt;
       const t = this.roomTimer;
@@ -1874,10 +1954,20 @@ class Game {
       let vx = 0, vy = 0;
       const los = this.hasLOS(e.x, e.y, p.x, p.y);
       const hidden = this.hidden;
+      if (hidden) {
+        // 丢失目标：随机游走搜索
+        if ((e.searchT || 0) <= 0 || Math.hypot((e.sx || 0) - e.x, (e.sy || 0) - e.y) < 24) {
+          e.sx = rand(60, CFG.roomW - 60); e.sy = rand(60, CFG.roomH - 60);
+          e.searchT = rand(1.2, 2.8);
+        }
+        e.searchT -= dt;
+        const sd = Math.hypot(e.sx - e.x, e.sy - e.y) || 1;
+        vx = (e.sx - e.x) / sd * e.speed * 0.55;
+        vy = (e.sy - e.y) / sd * e.speed * 0.55;
+      }
 
       if (e.type === 'chaser' || e.type === 'add' || e.type === 'elite' || e.type === 'tank') {
-        vx = nx * e.speed; vy = ny * e.speed;
-        if (hidden) { vx = 0; vy = 0; }
+        if (!hidden) { vx = nx * e.speed; vy = ny * e.speed; }
       } else if (e.type === 'assassin') {
         if (!hidden) {
           if (e.dashT > 0) {
@@ -1966,6 +2056,24 @@ class Game {
       e.x = clamp(e.x + vx * dt * sf, 22, CFG.roomW - 22);
       e.y = clamp(e.y + vy * dt * sf, 22, CFG.roomH - 22);
       this.resolveTerrain(e, e.r);
+      // 地形杀：深渊
+      let fell = false;
+      for (const pt of this.terrain.pits) {
+        if (e.x > pt.x && e.x < pt.x + pt.w && e.y > pt.y && e.y < pt.y + pt.h) { fell = true; break; }
+      }
+      if (fell) {
+        const idx = this.enemies.indexOf(e);
+        if (idx >= 0) { this.enemies.splice(idx, 1); this.killEnemy(e); }
+        continue;
+      }
+      for (const sp of this.terrain.spikes) {
+        if (e.x > sp.x && e.x < sp.x + sp.w && e.y > sp.y && e.y < sp.y + sp.h) {
+          e.hp -= 12 * dt; e.hurtT = 0.08;
+          if (e.hp <= 0) { const idx = this.enemies.indexOf(e); if (idx >= 0) { this.enemies.splice(idx, 1); this.killEnemy(e); } }
+          break;
+        }
+      }
+      if (e.dead) continue;
 
       // 接触伤害
       if (d < p.r * (p.scale || 1) + e.r + 4 && e.contactCd <= 0) {
@@ -2011,8 +2119,10 @@ class Game {
         }
       }
       if (b.t > 2.5) { this.bullets.splice(i, 1); continue; }
-      if (this.pointBlocked(b.x, b.y)) {
+      const blk = this.blockAt(b.x, b.y);
+      if (blk) {
         this.spawnSpark(b.x, b.y, b.color || '#fff2b0');
+        this.damageProp(blk, b.dmg || 10);
         this.bullets.splice(i, 1);
         continue;
       }
@@ -2045,8 +2155,10 @@ class Game {
       if (b.x < 0 || b.x > CFG.roomW || b.y < 0 || b.y > CFG.roomH || b.t > 4) {
         this.ebullets.splice(i, 1); continue;
       }
-      if (this.pointBlocked(b.x, b.y)) {
+      const eblk = this.blockAt(b.x, b.y);
+      if (eblk) {
         this.spawnSpark(b.x, b.y, '#ff8a6a');
+        this.damageProp(eblk, 12);
         this.ebullets.splice(i, 1); continue;
       }
       if (dist2(b.x, b.y, p.x, p.y) < (p.r * (p.scale || 1) + b.r) * (p.r * (p.scale || 1) + b.r)) {
@@ -2086,6 +2198,7 @@ class Game {
 
   checkRoomState(dt) {
     if (this.roomState !== 'fight') return;
+    if (this.wavePending) return;
     if (this.enemies.length > 0) { this.waveT = 0; return; }
     if (this.waveIndex < this.totalWaves) {
       this.waveT += (dt || 0);
@@ -2278,6 +2391,12 @@ class Game {
     c.beginPath(); c.moveTo(x + 4, y + 4); c.lineTo(x + w - 4, y + h - 4); c.moveTo(x + w - 4, y + 4); c.lineTo(x + 4, y + h - 4); c.stroke();
     c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 3, y + 3, w - 6, 4);
   }
+  drawBarrel(c, x, y, w, h) {
+    c.fillStyle = '#9b4a3a'; rrPath(c, x, y, w, h, 10); c.fill();
+    c.strokeStyle = '#5a2a22'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 4, y + h * 0.3, w - 8, 5); c.fillRect(x + 4, y + h * 0.65, w - 8, 5);
+    c.fillStyle = 'rgba(255,220,180,0.25)'; c.fillRect(x + 6, y + 5, 5, h - 10);
+  }
   drawLowWall(c, x, y, w, h) {
     c.fillStyle = '#4a5170'; rrPath(c, x, y, w, h, 6); c.fill();
     c.strokeStyle = '#2c3150'; c.lineWidth = 3; c.stroke();
@@ -2302,13 +2421,36 @@ class Game {
         for (let i = 0; i < CFG.roomW / T; i++) this.floorTile(c, i * T, j * T, T, i, j);
       }
     }
-    // 地形：草丛 / 掩体 / 墙块
+    // 地形：草丛 / 掩体 / 墙块 / 深渊 / 尖刺
     for (const b of this.terrain.bushes) this.drawBush(c, b.x, b.y, b.r);
     for (const cv of this.terrain.covers) {
       if (cv.kind === 'crate') this.drawCrate(c, cv.x, cv.y, cv.w, cv.h);
+      else if (cv.kind === 'barrel') this.drawBarrel(c, cv.x, cv.y, cv.w, cv.h);
       else this.drawLowWall(c, cv.x, cv.y, cv.w, cv.h);
     }
     for (const w of this.terrain.walls) this.drawWallBlock(c, w.x, w.y, w.w, w.h);
+    for (const pt of this.terrain.pits) {
+      c.fillStyle = '#05070f'; c.fillRect(pt.x, pt.y, pt.w, pt.h);
+      c.strokeStyle = 'rgba(155,91,224,0.65)'; c.lineWidth = 3; c.strokeRect(pt.x, pt.y, pt.w, pt.h);
+      c.fillStyle = 'rgba(155,91,224,0.16)'; c.fillRect(pt.x + 4, pt.y + 4, pt.w - 8, pt.h - 8);
+      c.fillStyle = '#9a90c8'; c.font = 'bold 12px "Microsoft YaHei"'; c.textAlign = 'center';
+      c.fillText('深渊', pt.x + pt.w / 2, pt.y + pt.h / 2 + 4);
+    }
+    for (const sp of this.terrain.spikes) {
+      c.fillStyle = 'rgba(224,91,74,0.25)'; c.fillRect(sp.x, sp.y, sp.w, sp.h);
+      c.strokeStyle = 'rgba(224,91,74,0.65)'; c.lineWidth = 2; c.strokeRect(sp.x, sp.y, sp.w, sp.h);
+    }
+    // 波次出生预警（1.5s）
+    if (this.wavePending) {
+      for (const m of this.wavePending.markers) {
+        const pulse = 1 + Math.sin(this.time * 10) * 0.15;
+        c.strokeStyle = 'rgba(255,120,90,0.9)'; c.lineWidth = 2.5;
+        c.beginPath(); c.arc(m.x, m.y, 26 * pulse, 0, TAU); c.stroke();
+        c.fillStyle = 'rgba(255,120,90,0.2)'; c.beginPath(); c.arc(m.x, m.y, 26 * pulse, 0, TAU); c.fill();
+        c.fillStyle = '#ffd27c'; c.font = 'bold 13px "Microsoft YaHei"'; c.textAlign = 'center';
+        c.fillText(({ chaser: '暴', shooter: '兵', mage: '术', assassin: '杀', tank: '重', add: '魔', elite: '精', boss: '王' }[m.type] || '?'), m.x, m.y + 4);
+      }
+    }
     // 房间边框 + 内发光
     c.strokeStyle = '#3a4076'; c.lineWidth = 4;
     c.strokeRect(2, 2, CFG.roomW - 4, CFG.roomH - 4);
@@ -2710,19 +2852,31 @@ class Game {
       const btn = document.getElementById('startBtn');
       if (this.state === 'title') {
         h1.textContent = '汇界 · 白盒原型';
-        p1.textContent = '45° 斜视 · 房间制 Roguelite · 累计稳定度 ' + (this.loadSave().stability || 0);
-        btn.textContent = '点击开始';
+        p1.textContent = '45° 斜视 · 房间制 Roguelite · Lv.' + (this.metaLevel || 1) + ' · 累计稳定度 ' + (this.loadSave().stability || 0);
+        btn.textContent = '开始游戏';
       } else if (this.state === 'gameover') {
         h1.textContent = '投影崩解';
-        p1.textContent = '本轮获得稳定度 ' + this.runStability + ' · 累计 ' + (this.loadSave().stability || 0) + ' · 世界因此稳定了一点';
+        p1.textContent = '本轮获得稳定度 ' + this.runStability + ' · 累计 ' + (this.loadSave().stability || 0) + ' · 经验 +' + (this.runMetaXp || 0);
         btn.textContent = '重新挑战（R）';
       } else {
         h1.textContent = this.victoryType === 'extract' ? '提前撤离' : '区域肃清 · 撤离点到达';
-        p1.textContent = '本轮获得稳定度 ' + this.runStability + ' · 累计 ' + (this.loadSave().stability || 0) + ' · 击杀 ' + this.kills;
+        p1.textContent = '本轮获得稳定度 ' + this.runStability + ' · 累计 ' + (this.loadSave().stability || 0) + ' · 击杀 ' + this.kills + ' · 经验 +' + (this.runMetaXp || 0);
         btn.textContent = '再来一局（R）';
       }
     } else {
       ov.style.display = 'none';
+    }
+    const mp = document.getElementById('modePick');
+    const mmain = document.getElementById('menuMain');
+    if (mp && mmain) {
+      const picking = this.state === 'title' && this.menuPick;
+      mp.style.display = picking ? 'block' : 'none';
+      mmain.style.display = (this.state === 'title' && picking) ? 'none' : 'block';
+    }
+    const mprof = document.getElementById('menuProfile');
+    if (mprof) {
+      const sv = this.loadSave();
+      mprof.textContent = 'Lv.' + (sv.level || 1) + ' · 经验 ' + (sv.xp || 0) + '/' + this.xpNeedMeta(sv.level || 1) + ' · 稳定度 ' + (sv.stability || 0) + ' · 天赋 ' + Object.keys(sv.talents || {}).length + '/30';
     }
     const tb = document.getElementById('talentBtn');
     if (tb) tb.style.display = this.state === 'title' ? 'inline-block' : 'none';

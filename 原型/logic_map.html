@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>汇界 · 系统逻辑图（V0.20 现状）</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0e1c;color:#e8ecff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;padding:18px;max-width:1400px;margin:0 auto}
+h1{font-size:22px;color:#7cf2c8;letter-spacing:2px}
+.sub{color:#8f94c0;font-size:12px;margin:4px 0 14px}
+.section{margin:16px 0;padding:14px 16px;border:1px solid #262c4f;border-radius:10px;background:#10132a}
+h2{font-size:15px;color:#e0a14a;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.col{display:flex;flex-direction:column;gap:8px}
+.box{background:#161a33;border:1px solid #3a4380;border-radius:8px;padding:7px 11px;font-size:12.5px;line-height:1.5;max-width:330px}
+.box b{display:block;color:#7cf2c8;font-size:12px;margin-bottom:2px}
+.box.gold{border-color:#8a6a2a}.box.gold b{color:#e0a14a}
+.box.pink{border-color:#7a3a6a}.box.pink b{color:#e08ad8}
+.box.green b{color:#7cf2c8}
+.box.gray{opacity:.72}
+.arrow{color:#e0a14a;font-size:18px;padding:0 2px}
+.small{font-size:12px;color:#8f94c0;line-height:1.9;margin-top:8px}
+.mono{font-family:Consolas,monospace;color:#9fb2ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.state{display:inline-block;background:#1e2240;border:1px solid #4a4f7d;border-radius:14px;padding:3px 10px;font-size:12px;margin:2px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:#1e2240;color:#8f94c0;margin-left:6px}
+</style>
+</head>
+<body>
+<h1>汇界 · 系统逻辑图</h1>
+<div class="sub">对应当前版本 V0.20 · 纯逻辑关系图（不是游戏界面）。后续 V0.21 需求另见《10-V0.21需求拆解》。</div>
+
+<div class="section">
+  <h2>① 顶层流程</h2>
+  <div class="row">
+    <div class="box"><b>启动 / 读档</b>localStorage['hujie_save'] = { stability, talents }</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>标题界面 (state=title)</b>开始（普通 / 无尽两个按钮）· 天赋树 · 说明</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>reset() 开新局</b>清空局内：能量/聚变/武器/XP/击杀/计时…</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>spawnRoom(0) 第一街区</b>roomIdx 0..10 顺序推进</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>房间循环</b>见 ②</div>
+    <div class="arrow">→</div>
+    <div class="box gold"><b>结局</b>通关 victory（clear）· 提前撤离（choice→extract）· 死亡 gameover（die）</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>结算 → 存档</b>stability += 分值；回主菜单 / 再来一局</div>
+  </div>
+  <div class="small">结算分：通关 clear = (roomIdx+1)×2+5；撤离 = max(2,(roomIdx+1)×2)；死亡 = max(1,floor((roomIdx+1)/2))。<br>无尽：普通 11 房后进入 endlessWave，从 1 开始无限；每 4 波祭坛、每 5 波精英、每 10 波 Boss；每 10 波前的第 9 波才有顶部门（撤离/继续）。</div>
+</div>
+
+<div class="section">
+  <h2>② 房间循环（普通模式 11 房）</h2>
+  <div class="row">
+    <div class="box green"><b>1 第一街区</b>战斗 · 2 波</div><div class="arrow">→</div>
+    <div class="box green"><b>2 第二街区</b>战斗 · 2 波</div><div class="arrow">→</div>
+    <div class="box gold"><b>3 共鸣祭坛</b>聚变三选一 · 20 能量刷新</div><div class="arrow">→</div>
+    <div class="box green"><b>4 第三街区</b>战斗 · 3 波</div><div class="arrow">→</div>
+    <div class="box gold"><b>5 精英街区</b>精英重装 + 2 暴徒</div><div class="arrow">→</div>
+    <div class="box pink"><b>6 宝箱房</b>靠近开箱：石/能量/治疗</div><div class="arrow">→</div>
+    <div class="box green"><b>7 陷阱街区</b>战斗 3 波 + 3 尖刺区</div><div class="arrow">→</div>
+    <div class="box gold"><b>8 商店</b>武器 30 / 石 20 / 治疗 15</div><div class="arrow">→</div>
+    <div class="box gold"><b>9 集结区</b>顶部撤离门 → 撤离/继续</div><div class="arrow">→</div>
+    <div class="box pink"><b>10 投影之间</b>Boss「投影·你」</div><div class="arrow">→</div>
+    <div class="box green"><b>11 撤离点</b>触发 finishRun('clear')</div>
+  </div>
+  <div class="small" style="margin-top:10px"><b style="color:#c9cdf2">战斗房内流程：</b></div>
+  <div class="row">
+    <div class="box"><b>spawnRoom(withAffix)</b>genTerrain：随机 4 模板（墙块/掩体/草丛）</div><div class="arrow">→</div>
+    <div class="box"><b>beginRoomAffix()</b>10 种词条选 1 / 跳过（state=affix）</div><div class="arrow">→</div>
+    <div class="box"><b>spawnWave(1..N)</b>波次计划：按比例拆分怪物（2~3 波）</div><div class="arrow">→</div>
+    <div class="box"><b>清空当前波</b>enemies=0 → 1.2s 后 spawnWave(n+1)（state 仍 playing）</div><div class="arrow">→</div>
+    <div class="box gold"><b>最后一波清空 → checkRoomState</b>若 roomTimer≤35s：+15 能量（快速通关）</div><div class="arrow">→</div>
+    <div class="box"><b>武器发放 openWeaponReward</b>pendingWeapons：空槽自动装 / 满槽弹替换面板</div><div class="arrow">→</div>
+    <div class="box"><b>roomState='clear'</b>开门（右门发光）</div><div class="arrow">→</div>
+    <div class="box"><b>transition</b>fade → roomIdx++ → spawnRoom(true)</div>
+  </div>
+  <div class="small">非战斗房：altar/treasure/shop/staging/extract/boss —— 不种地形（Boss 房空旷）、不计时、不刷词条。<br>计时仅战斗（含 elite/boss；无尽 Boss 波不计）：入侵 45s 起每 5s +1 层「侵蚀」（−层数 HP/s，封顶 10 层），75s 起每 5s +2 层。</div>
+</div>
+
+<div class="section">
+  <h2>③ 战斗循环 · 状态机</h2>
+  <div class="row">
+    <div class="box"><b>输入</b>WASD（触控左摇杆）· 鼠标瞄准+左键攻击（触控右摇杆）· Space 冲刺（0.15s / 无敌 0.28s / CD 1.1s）· Q 切换 · G 丢弃 · E 互动 · P 暂停 · R 重开</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>updatePlayer(dt)</b>移动+碰撞(terrain) → 潜行判定 → 计时侵蚀 → 攻击/大招？ → 拾取 → 碰撞伤害 → iframe/spawnT/regen</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>updateEnemies(dt)</b>9 类 AI（chaser/shooter/mage/assassin/tank/add/elite/boss + 使魔）· 灼烧/中毒/减速/闪白 · LOS 判断 · 同族分离 · resolveTerrain</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>updateBullets / updatePickups</b>子弹拖尾+地形阻挡 · 拾取能量/治疗/石/武器队列</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>auraTick</b>静电场 · <b>checkRoomState(dt)</b>波次/清空</div>
+  </div>
+  <div style="margin-top:8px">
+    <span class="state">title</span><span class="state">playing</span><span class="state">transition</span><span class="state">affix</span><span class="state">altar</span><span class="state">levelup</span><span class="state">shop</span><span class="state">weaponChoice</span><span class="state">choice</span><span class="state">paused</span><span class="state">victory</span><span class="state">gameover</span>
+  </div>
+  <div class="small">playing 中弹出面板即进入对应 state（暂停计时/暂停局内更新）；选完回到 playing。<br>受击：iframe 0.35s，伤害 = dmg × (1 − dr)；死亡处理：不死之身第一优先 → 复活聚变 → die()。</div>
+</div>
+
+<div class="section">
+  <h2>④ 构筑（Build）与数值来源</h2>
+  <div class="grid">
+    <div class="box"><b>武器 8 把 + 空手拳脚</b>pistol / smg / shotgun / sniper / staff / grenade / hammer / blade（melee）× 2 槽 · Q 切换 · G 丢弃 · 石头槽：stones[weapon]<br>空手：拳·拳·脚三连（第 3 击击退）</div>
+    <div class="box"><b>技能石 4 种</b>thunder 雷 / fire 火 / chain 链 / frost 冰：命中附加 → 落雷 / 灼烧 / 弹射 / 减速。掉落 6%（+dropRate）；精英必掉中概率；每房武器 ≤1 把</div>
+    <div class="box gold"><b>汇能聚变 55 项</b>普通 17 / 稀有 15 / 史诗 14 / 传说 9；祭坛三选一（同品质三选一，可 20 能量刷新 / 天赋 c10 免费）；derived() 聚合：talentFx + 各 active converge.fx</div>
+    <div class="box"><b>升级（XP → levelup）</b>四选一（属性与品质不重复）：dmg / fireRate / meleeDmg / move / bulletSpeed / dashCd / maxHp；xpNeed=40+(Lv−1)×20</div>
+    <div class="box gold"><b>天赋树 30 节点（局外）</b>A 火力 10 / B 生存 10 / C 机制 10；cost=层×3；save.talents[id]=1；逐层解锁；特殊：a10 处刑者、b10 不死之身、c10 聚变大师（免费刷新）</div>
+    <div class="box pink"><b>敌人词条 10 种（每房三选一/跳过）</b>负：狂怒/钢皮/暴虐/巨化/速射；正：脆化/慷慨/迟缓/易伤/失准。仅普通怪，精英/Boss 不吃</div>
+  </div>
+  <div class="small">伤害管线：<span class="mono">基础 dmg × (1 + 升级 + derived.dmg) → ×易伤 takeDmgMul → ×(1 + emptySlotDmg × 空槽数) → 扣除 hp → 附加火/雷/链/冰 → 死亡 killEnemy：能量 +5×(1+energyGain) · XP · killHeal · killExplode/poisonExplode · spawnShards · 掉落（石6% / 武器8% / 治疗20%，受 dropMul 影响）</span></div>
+</div>
+
+<div class="section">
+  <h2>⑤ 局内 vs 局外（资源 / 存档）</h2>
+  <div class="row">
+    <div class="box green"><b>局内（reset 清空）</b>hp/maxHp · 能量（击杀 +5）· 聚变 converges · 武器/石 · 等级 xp · 词条 roomFx · 击杀数 · 计时 roomTimer · 侵蚀 corruption · pendingWeapons · 武器掉落计数</div>
+    <div class="arrow">→</div>
+    <div class="box gold"><b>局外（localStorage 持久）</b>save.stability（稳定度）· save.talents（30 节点天赋）· hujie_save — 目前**没有**永久等级（V0.21 需求 Q8）</div>
+    <div class="arrow">→</div>
+    <div class="box pink"><b>局外消耗</b>天赋树：花 stability（cost=层×3）</div>
+  </div>
+  <div class="small">V0.20 地形：墙块 walls（挡人+挡弹+挡 LOS）· 掩体 covers（挡弹+挡 LOS）· 草丛 bushes（inBush：潜行 hidden = inBush && revealT≤0；开火/受伤 revealT=1.5s；敌人丢失目标停住 + 头顶 ?）<br>4 套地形模板：柱阵 / 掩体阵 / 草丛阵 / 混合（战斗/精英房随机；祭坛/商店/宝箱/集结/撤离/Boss 房空旷）· 无尽 Boss 波/祭坛波不种地形</div>
+</div>
+
+<div class="section">
+  <h2>⑥ V0.21 待做（待你确认后动工）</h2>
+  <div class="row">
+    <div class="box">波次出生预警</div><div class="arrow">→</div>
+    <div class="box">草丛回血+敌人游走搜索</div><div class="arrow">→</div>
+    <div class="box">物体逻辑化布置 + 可破坏场景</div><div class="arrow">→</div>
+    <div class="box gold">大招系统 8 武器 × 4 石（32 套）+ 独特区域变体（分裂/回旋…）</div><div class="arrow">→</div>
+    <div class="box pink">多重附魔石（一局一颗，特殊怪掉）</div><div class="arrow">→</div>
+    <div class="box">主菜单改版（普通/无尽做选项）</div><div class="arrow">→</div>
+    <div class="box">玩家等级+存档</div><div class="arrow">→</div>
+    <div class="box">关卡布局/怪物差异化</div><div class="arrow">→</div>
+    <div class="box">地形伤害/地形杀（尖刺/深渊）</div><div class="arrow">→</div>
+    <div class="box">近战/部分枪蓄力（减速高伤）</div><div class="arrow">→</div>
+    <div class="box">大地图/地牢房间 + 镜头跟随</div>
+  </div>
+</div>
+
+</body>
+</html>

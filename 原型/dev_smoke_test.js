@@ -74,6 +74,10 @@ const els = {
   shopClose: { addEventListener: noop },
   weaponPanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
   btnDrop: { addEventListener: noop },
+  modeBack: { addEventListener: noop },
+  modePick: { style: {} },
+  menuMain: { style: {} },
+  menuProfile: { textContent: '' },
 };
 let rafCb = null;
 let domReady = null;
@@ -94,6 +98,7 @@ vm.createContext(sandbox);
 vm.runInContext(code, sandbox);
 domReady();
 const g = windowObj.__game;
+const flush = () => { if (g.wavePending) g.flushWave(); };
 // 钩子1：观察 hurtPlayer 调用
 const origHurt = g.hurtPlayer.bind(g);
 let hurtCalls = 0;
@@ -244,6 +249,7 @@ console.log('RICOCHET_OK e2hp=' + e2.hp.toFixed(1));
 g.endless = true;
 g.roomIdx = 8;
 g.spawnEndlessRoom();
+flush();
 if (g.endlessWave !== 1 || g.enemies.length === 0) { console.error('FAIL: endless wave1'); process.exit(1); }
 console.log('ENDLESS_OK wave=' + g.endlessWave + ' mobs=' + g.enemies.length);
 g.endlessWave = 3;
@@ -252,6 +258,7 @@ if (!g.altar || g.roomState !== 'clear') { console.error('FAIL: endless altar wa
 console.log('ENDLESS_ALTAR_OK wave=' + g.endlessWave);
 g.endlessWave = 9;
 g.spawnEndlessRoom();
+flush();
 if (!g.enemies.some(e => e.type === 'boss')) { console.error('FAIL: endless boss wave10'); process.exit(1); }
 console.log('ENDLESS_BOSS_OK wave=' + g.endlessWave);
 
@@ -428,6 +435,7 @@ console.log('CHEST_OK');
 g.reset();
 g.roomIdx = 6;
 g.spawnRoom();
+flush();
 if (!g.hazards || g.hazards.length !== 3 || g.enemies.length === 0) { console.error('FAIL: hazard room'); process.exit(1); }
 const hp0 = g.player.hp;
 g.player.x = g.hazards[0].x; g.player.y = g.hazards[0].y;
@@ -486,8 +494,9 @@ g.reset();
 g.roomIdx = 0;
 g.spawnRoom();
 g.enemies = [];
+g.wavePending = null;
 g.waveIndex = g.totalWaves;
-g.pendingWeapons = ['sniper'];
+g.pendingWeapons = ['sniper'];  // 波次结束后发放武器（每房限 1）
 g.checkRoomState();
 if (!g.player.weapons.includes('sniper')) { console.error('FAIL: weapon reward'); process.exit(1); }
 console.log('WREWARD_OK weapons=' + g.player.weapons.join(','));
@@ -518,7 +527,7 @@ console.log('ENEMY2_OK tankX=' + g.enemies[0].x.toFixed(0));
 
 // 新系统：地形碰撞 / 视线 / 潜行
 g.reset();
-g.terrain = { walls: [{ x: 500, y: 300, w: 60, h: 60 }], covers: [{ x: 300, y: 500, w: 80, h: 40, kind: 'wall' }], bushes: [{ x: 300, y: 340, r: 60 }] };
+g.terrain = { walls: [{ x: 500, y: 300, w: 60, h: 60 }], covers: [{ x: 300, y: 500, w: 80, h: 40, kind: 'wall' }], bushes: [{ x: 300, y: 340, r: 60 }], pits: [], spikes: [] };
 if (!g.circleBlocked(520, 320, 10) || g.circleBlocked(200, 200, 10)) { console.error('FAIL: terrain block'); process.exit(1); }
 if (g.hasLOS(100, 340, 560, 330) || !g.hasLOS(100, 340, 100, 500)) { console.error('FAIL: LOS'); process.exit(1); }
 const ent = { x: 505, y: 330 };
@@ -537,10 +546,14 @@ console.log('TERRAIN_HIDE_OK');
 g.reset();
 g.roomIdx = 0;
 g.spawnRoom();
-if (g.totalWaves !== 2 || g.waveIndex !== 1) { console.error('FAIL: waves init ' + g.totalWaves + '/' + g.waveIndex); process.exit(1); }
+if (g.totalWaves !== 2 || g.waveIndex !== 1 || !g.wavePending) { console.error('FAIL: waves init ' + g.totalWaves + '/' + g.waveIndex); process.exit(1); }
+g.flushWave();
+if (g.enemies.length === 0) { console.error('FAIL: wave1 flush'); process.exit(1); }
 g.enemies = [];
 g.checkRoomState(1.5);
-if (g.waveIndex !== 2 || g.enemies.length === 0) { console.error('FAIL: wave2'); process.exit(1); }
+if (g.waveIndex !== 2 || !g.wavePending) { console.error('FAIL: wave2 pending'); process.exit(1); }
+g.flushWave();
+if (g.enemies.length === 0) { console.error('FAIL: wave2'); process.exit(1); }
 g.enemies = [];
 g.checkRoomState(0.1);
 if (g.roomState !== 'clear') { console.error('FAIL: wave clear'); process.exit(1); }
@@ -551,6 +564,7 @@ g.reset();
 g.roomIdx = 0;
 g.spawnRoom();
 g.enemies = [];
+g.wavePending = null;
 g.waveIndex = g.totalWaves;
 g.roomTimer = 20;
 const en0 = g.player.energy;
@@ -576,3 +590,45 @@ g.hidden = true;
 g.render();
 g.update(0.016);
 console.log('RENDER_OK');
+
+// ===== P1 新功能 =====
+// 波次出生预警
+g.reset(); g.roomIdx = 0; g.spawnRoom();
+if (!g.wavePending || g.wavePending.markers.length === 0 || g.enemies.length !== 0) { console.error('FAIL: wave telegraph'); process.exit(1); }
+g.wavePending.t = 0.02; g.update(0.03);
+if (g.enemies.length === 0) { console.error('FAIL: wave flush by timer'); process.exit(1); }
+console.log('TELEGRAPH_OK');
+
+// 草丛回血 + 敌人随机搜索
+g.reset(); g.enemies = []; g.wavePending = null;
+g.terrain = { walls: [], covers: [], bushes: [{ x: 300, y: 340, r: 60 }], pits: [], spikes: [] };
+g.player.x = 300; g.player.y = 340; g.player.hp = 50;
+g.updatePlayer(0.5);
+if (!g.hidden || !(g.player.hp > 50)) { console.error('FAIL: grass heal'); process.exit(1); }
+console.log('GRASS_HEAL_OK hp=' + g.player.hp.toFixed(1));
+g.enemies = [g.makeEnemy('chaser', 500, 340, null)];
+const sx0 = g.enemies[0].x, sy0 = g.enemies[0].y;
+for (let i = 0; i < 60; i++) g.updateEnemies(0.016);
+if (g.enemies[0].x === sx0 && g.enemies[0].y === sy0) { console.error('FAIL: enemy search wander'); process.exit(1); }
+console.log('SEARCH_OK');
+
+// 可破坏场景 + 深渊（玩家/敌人）
+g.terrain = { walls: [], covers: [{ x: 500, y: 300, w: 60, h: 60, kind: 'crate', hp: 20 }], bushes: [], pits: [], spikes: [] };
+g.damageProp(g.terrain.covers[0], 25);
+if (g.terrain.covers.length !== 0) { console.error('FAIL: destructible'); process.exit(1); }
+g.terrain = { walls: [], covers: [], bushes: [], pits: [{ x: 500, y: 300, w: 60, h: 60 }], spikes: [] };
+g.player.x = 520; g.player.y = 320;
+g.updatePlayer(0.016);
+if (g.state !== 'gameover') { console.error('FAIL: abyss player'); process.exit(1); }
+g.reset(); g.enemies = [g.makeEnemy('chaser', 520, 320, null)];
+g.terrain = { walls: [], covers: [], bushes: [], pits: [{ x: 500, y: 300, w: 60, h: 60 }], spikes: [] };
+g.updateEnemies(0.016);
+if (g.enemies.length !== 0) { console.error('FAIL: abyss enemy'); process.exit(1); }
+console.log('TERRAIN_KILL_OK');
+
+// 局外等级存档
+g.reset();
+const lv0 = g.loadSave().level || 1;
+g.grantMetaXp(500);
+if (!(g.loadSave().level > lv0)) { console.error('FAIL: meta level'); process.exit(1); }
+console.log('META_LEVEL_OK level=' + g.loadSave().level);

@@ -35,14 +35,17 @@
     <h1>汇界 · 白盒原型</h1>
     <p>45° 斜视 · 房间制 Roguelite</p>
     <p class="small">WASD 移动　|　鼠标瞄准　|　左键攻击　|　空格闪避　|　Q 切武器　|　E 祭坛　|　P 暂停</p>
-    <div>
-      <button id="modeNormal">普通模式</button>
-      <button id="modeEndless">无尽模式</button>
-    </div>
-    <div>
-      <button id="startBtn">点击开始</button>
+    <p id="menuProfile" class="small">Lv.1</p>
+    <div id="menuMain">
+      <button id="startBtn">开始游戏</button>
       <button id="talentBtn" style="display:none;">天赋树</button>
       <button id="menuBtn" style="display:none;">回到主菜单</button>
+    </div>
+    <div id="modePick" style="display:none;">
+      <p class="small">选择模式</p>
+      <button id="modeNormal">普通模式</button>
+      <button id="modeEndless">无尽模式</button>
+      <button id="modeBack">返回</button>
     </div>
   </div>
   <div id="talentPanel">

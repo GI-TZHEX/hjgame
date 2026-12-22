@@ -1,0 +1,13 @@
+{
+  "menu_bg": "menu_bg.png",
+  "hero": "hero.png",
+  "enemy_chaser": "enemy_chaser.png",
+  "enemy_shooter": "enemy_shooter.png",
+  "enemy_mage": "enemy_mage.png",
+  "enemy_assassin": "enemy_assassin.png",
+  "enemy_tank": "enemy_tank.png",
+  "enemy_boss": "enemy_boss.png",
+  "enemy_enchanter": "enemy_enchanter.png",
+  "bg_zone1": "bg_zone1.png",
+  "bg_zone2": "bg_zone2.png"
+}

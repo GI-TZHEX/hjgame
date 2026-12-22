@@ -738,3 +738,28 @@ const r1 = g.terrain.covers[0], r2 = g.terrain.covers[1], r3 = g.terrain.covers[
 g.damageProp(r1, 99); g.damageProp(r2, 99); g.damageProp(r3, 99);
 if (!g.sealSolved || !g.secretDoor) { console.error('FAIL: rune solve'); process.exit(1); }
 console.log('RUNE_OK');
+
+// ===== 蓄力 + 新武器 =====
+g.reset(); g.player.weapon = 'railgun'; g.player.weapons = ['railgun']; g.enemies = []; g.wavePending = null;
+g.mouse.down = true;
+g.updatePlayer(0.1); g.updatePlayer(0.1); g.updatePlayer(0.1);
+const ct = g.player.chargeT;
+if (!(ct > 0.25) || !g.player.charging) { console.error('FAIL: charge build ' + ct); process.exit(1); }
+g.mouse.down = false; g.updatePlayer(0.016);
+if (g.bullets.length === 0 || g.player.charging) { console.error('FAIL: charge release'); process.exit(1); }
+console.log('CHARGE_OK ct=' + ct.toFixed(2) + ' bullets=' + g.bullets.length);
+g.reset(); g.player.weapon = 'mine'; g.player.weapons = ['mine']; g.enemies = []; g.wavePending = null;
+g.mouse.down = true; g.updatePlayer(0.016); g.mouse.down = false; g.updatePlayer(0.016);
+if (!g.mines || g.mines.length === 0) { console.error('FAIL: mine place'); process.exit(1); }
+console.log('MINE_OK');
+g.reset(); g.player.weapon = 'gust'; g.player.weapons = ['gust']; g.enemies = [g.makeEnemy('chaser', 200, 340, null)]; g.wavePending = null; g.player.x = 100; g.player.y = 340; g.player.face = 0;
+g.mouse.down = true; g.updatePlayer(0.016); g.mouse.down = false; g.updatePlayer(0.016);
+if (g.enemies.length && g.enemies[0].x <= 200) { console.error('FAIL: gust push'); process.exit(1); }
+console.log('GUST_OK');
+
+// 回归：过门 transition 完成后词条面板必须弹出（QA bug #1）
+g.reset(); g.roomIdx = 0; g.state = 'transition'; g.fade = 1; g.fadeMode = 'out'; g.nextIsEndless = false;
+g.update(0.01);
+if (g.state !== 'affix' || !g.affixOptions || g.affixOptions.length !== 3) { console.error('FAIL: affix after transition state=' + g.state); process.exit(1); }
+g.skipAffix();
+console.log('AFFIX_TRANSITION_OK');

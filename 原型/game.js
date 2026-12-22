@@ -113,11 +113,22 @@ const CFG = {
     pistol:  { name: '手枪',   interval: 0.13, speed: 760, dmg: 12, spread: 0.05, r: 4 },
     smg:     { name: '冲锋枪', interval: 0.07, speed: 820, dmg: 7,  spread: 0.05, r: 3 },
     shotgun: { name: '散弹枪', interval: 0.7,  speed: 700, dmg: 9,  spread: 0.05, r: 4, pellets: 5 },
-    sniper:  { name: '狙击枪', interval: 1.1,  speed: 1400, dmg: 45, spread: 0.01, r: 3, pierce: 2 },
-    staff:   { name: '法杖',   interval: 0.4,  speed: 480, dmg: 18, spread: 0.02, r: 6, homing: true },
-    grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 25, spread: 0.02, r: 5, explode: 25 },
-    hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 30 },
-    blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16 },
+    sniper:  { name: '狙击枪', interval: 1.1,  speed: 1400, dmg: 45, spread: 0.01, r: 3, pierce: 2, charge: true, chargeTime: 0.9 },
+    staff:   { name: '法杖',   interval: 0.4,  speed: 480, dmg: 18, spread: 0.02, r: 6, homing: true, charge: true, chargeTime: 0.3 },
+    grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 25, spread: 0.02, r: 5, explode: 25, charge: true, chargeTime: 1.0 },
+    hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 30, charge: true, chargeTime: 0.5 },
+    blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16, charge: true, chargeTime: 0.25 },
+    sword:   { name: '长剑',   melee: true, cd: 0.45, range: 95, arc: 2.4, dmg: 22 },
+    nailgun: { name: '钉枪',   interval: 0.09, speed: 900, dmg: 5, spread: 0.06, r: 2, pierce: 1 },
+    crossbow:{ name: '十字弩', interval: 0.8,  speed: 1100, dmg: 30, spread: 0.01, r: 3, pierce: 2 },
+    fireAxe: { name: '烈焰战斧', melee: true, cd: 0.6, range: 85, arc: 2.2, dmg: 26, charge: true, chargeTime: 0.5 },
+    bow:     { name: '蓄能长弓', interval: 0.9, speed: 1000, dmg: 20, spread: 0.01, r: 3, pierce: 1, charge: true, chargeTime: 0.9 },
+    railgun: { name: '电磁炮', interval: 1.5, speed: 2400, dmg: 70, spread: 0.005, r: 6, pierce: 99, charge: true, chargeTime: 1.0 },
+    ram:     { name: '撞击盾', melee: true, cd: 0.5, range: 60, arc: 2.0, dmg: 12, special: 'ram' },
+    mine:    { name: '地雷匣', interval: 0.7, special: 'mine', dmg: 40 },
+    gust:    { name: '风压炮', interval: 0.8, special: 'gust', dmg: 6 },
+    boomerang:{ name: '回旋刃', interval: 0.55, speed: 800, dmg: 16, spread: 0.01, r: 7, pierce: 99, boomerang: true },
+    grapple: { name: '钩索枪', interval: 0.9, special: 'grapple', dmg: 14 },
   },
   enchantTiers: [
     { name: '普通', color: '#c9cdf2', affixes: 1, uniques: 0 },
@@ -152,7 +163,7 @@ const CFG = {
     { name: '链狱', fx: { chain: 2 } },
     { name: '齐射', fx: { shots: 1 } },
   ],
-  ultNames: { pistol: '连珠', smg: '弹幕风暴', shotgun: '霰爆', sniper: '穿星', staff: '星陨', grenade: '赤焰洗礼', hammer: '震地', blade: '千刃' },
+  ultNames: { pistol: '连珠', smg: '弹幕风暴', shotgun: '霰爆', sniper: '穿星', staff: '星陨', grenade: '赤焰洗礼', hammer: '震地', blade: '千刃', sword: '剑气', nailgun: '钉雨', crossbow: '穿云', fireAxe: '烈焰旋风', bow: '贯日', railgun: '电磁炮击', ram: '盾冲', mine: '连雷阵', gust: '飓风', boomerang: '回旋刃舞', grapple: '钩索' },
   ultDesc: {
     pistol: '向四周射出 8 发追踪弹（每发 20 伤）',
     smg: '环形扫射 30 发弹幕（每发 9 伤）',
@@ -163,6 +174,17 @@ const CFG = {
     hammer: '170 范围震地（45 伤）并击退敌人',
     blade: '对 150 范围内敌人连斩 5 次（每次 12 伤）',
     unarmed: '拳气爆发：自身 130 范围冲击（30 伤）',
+    ram: '盾冲：180 范围冲击（45 伤）并击退',
+    mine: '连雷阵：180 范围连环爆炸（45 伤）',
+    gust: '飓风：吹退四周敌人并造成 45 伤害',
+    boomerang: '回旋刃舞：扇形 24 把飞刃（每把 15 伤，穿透）',
+    grapple: '钩索：把附近敌人拉到一起并爆破（45 伤）',
+    sword: '剑气横扫：160 范围横扫（45 伤）',
+    nailgun: '钉雨：四散 24 发钢钉（每发 8 伤）',
+    crossbow: '穿云：射出 3 支穿透弩箭（每支 26 伤）',
+    fireAxe: '烈焰旋风：130 范围旋斩 3 次 + 全体灼烧',
+    bow: '贯日：蓄满一箭贯穿全场（120 伤）',
+    railgun: '电磁炮击：贯穿全场的电磁弹（130 伤）+ 感电',
   },
   ultElDesc: { thunder: '雷链：触电 2.5s + 2 次连锁', fire: '焚焰：3.5s 灼烧', chain: '回响：3 次随机弹射', frost: '霜结：2s 减速 70%', water: '水：2s 减速 35%' },
   ultElNames: { thunder: '雷链', fire: '焚焰', chain: '回响', frost: '霜结' },
@@ -192,7 +214,7 @@ const CFG = {
       { id: 'fwide', name: '广域', desc: '大招射程/范围 +35%' },
     ],
   },
-  unarmed: { cd: 0.16, range: 45, arc: 1.7, dmg: 8, kickEvery: 3, kickDmg: 14 },
+  unarmed: { cd: 0.16, range: 45, arc: 1.7, dmg: 8, kickEvery: 3, kickDmg: 14, charge: true, chargeTime: 0.3 },
   stones: {
     thunder: { name: '雷电', color: '#8fe8ff' },
     fire:    { name: '火焰', color: '#ff9a5e' },
@@ -584,6 +606,7 @@ class Game {
     this.meleeFx = [];
     this.floaters = [];
     this.shake = 0;
+    this.mines = [];
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
     this.wavePending = null;
@@ -624,6 +647,7 @@ class Game {
     this.shop = null;
     this.reforge = null;
     this.hazards = [];
+    this.mines = [];
     this.pendingWeapons = [];
     this.weaponDropThisRoom = 0;
     this.healDropThisRoom = 0;
@@ -914,12 +938,14 @@ class Game {
     if (p.weapons.length < 2) return;
     const i = p.weapons.indexOf(p.weapon);
     p.weapon = p.weapons[(i + 1) % p.weapons.length];
+    p.charging = false; p.chargeT = 0;
     this.toast('切换武器：' + CFG.weapons[p.weapon].name);
   }
 
   dropWeapon() {
     const p = this.player;
     if (!p.weapon) return;
+    p.charging = false; p.chargeT = 0;
     const wid = p.weapon;
     this.pickups.push({ kind: 'weapon', wid, fromPlayer: true, x: p.x, y: p.y, r: 11, t: 0, color: '#e0a14a' });
     const idx = p.weapons.indexOf(wid);
@@ -981,7 +1007,7 @@ class Game {
     if (this.pendingWeapons.length) this.openWeaponReward();
   }
 
-  tryUnarmed() {
+  tryUnarmed(cmul) {
     const p = this.player;
     const u = CFG.unarmed;
     const d = this.derived();
@@ -989,7 +1015,7 @@ class Game {
     this.punchCount = (this.punchCount || 0) + 1;
     const kick = this.punchCount % u.kickEvery === 0;
     this.meleeFx.push({ x: p.x, y: p.y, a: p.face, life: 0.12, maxLife: 0.12, range });
-    const dmg = (kick ? u.kickDmg : u.dmg) * (1 + this.levelStats.meleeDmg + (d.unarmedDmg || 0));
+    const dmg = (kick ? u.kickDmg : u.dmg) * (cmul || 1) * (1 + this.levelStats.meleeDmg + (d.unarmedDmg || 0));
     const hitList = [];
     for (const e of this.enemies) {
       const dd = Math.hypot(e.x - p.x, e.y - p.y);
@@ -1010,7 +1036,77 @@ class Game {
     }
   }
 
-  tryMelee(wid) {
+  fireSpecial(wp) {
+    const p = this.player;
+    const d = this.derived();
+    const sp = wp.special;
+    const stone = p.stones[p.weapon];
+    const cx = p.x, cy = p.y;
+    if (sp === 'ram') { this.tryMelee(p.weapon); return; }
+    if (sp === 'mine') {
+      this.mines = this.mines || [];
+      if (this.mines.length >= 4) this.mines.shift();
+      this.mines.push({ x: cx, y: cy, r: 22, t: 0, dmg: (wp.dmg || 40) * (1 + (d.dmg || 0)) });
+      return;
+    }
+    if (sp === 'gust') {
+      const a = p.face;
+      for (const e of this.enemies) {
+        const dx = e.x - cx, dy = e.y - cy; const dd = Math.hypot(dx, dy) || 1;
+        if (dd < 230) {
+          let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+          if (Math.abs(da) < 0.9) { e.x += dx / dd * 46; e.y += dy / dd * 46; this.damageEnemy(e, (wp.dmg || 6) * (1 + (d.dmg || 0)), stone); }
+        }
+      }
+      this.spawnRing(cx + Math.cos(a) * 80, cy + Math.sin(a) * 80, '#aee8ff');
+      return;
+    }
+    if (sp === 'grapple') {
+      let best = null, bd = Infinity;
+      for (const e of this.enemies) { const dd = dist2(e.x, e.y, cx, cy); if (dd < 480 * 480 && dd < bd) { bd = dd; best = e; } }
+      if (best) {
+        const dd = Math.sqrt(bd) || 1;
+        const pull = Math.min(70, Math.max(0, dd - 30));
+        best.x += (cx - best.x) / dd * pull; best.y += (cy - best.y) / dd * pull;
+        this.particles.push({ kind: 'bolt', x: cx, y: cy, x2: best.x, y2: best.y, vx: 0, vy: 0, life: 0.15, maxLife: 0.15, size: 0, color: '#c9cdf2' });
+        this.damageEnemy(best, (wp.dmg || 14) * (1 + (d.dmg || 0)), stone);
+      }
+      return;
+    }
+  }
+
+  releaseCharge(cf, wp) {
+    const p = this.player;
+    if (this.state !== 'playing') return;
+    this.revealT = 1.5;
+    const mul = 1 + cf * 1.5;
+    if (!wp || wp.melee) {
+      if (wp) this.tryMelee(p.weapon, mul); else this.tryUnarmed(mul);
+      if (wp === CFG.weapons.fireAxe) {
+        for (const e of this.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 150) { e.burnT = Math.max(e.burnT || 0, 2.5); e.burnDps = Math.max(e.burnDps || 0, 8); }
+        this.spawnRing(p.x, p.y, '#ff9a5e');
+      }
+      return;
+    }
+    const d = this.derived();
+    const nShots = 1 + (d.shots || 0);
+    const pr = p.r * (p.scale || 1);
+    const stone = p.stones[p.weapon];
+    const a = p.face;
+    const sp = (wp.speed || 700) * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed);
+    for (let i = 0; i < nShots; i++) this.bullets.push({
+      x: p.x + Math.cos(a) * (pr + 6), y: p.y + Math.sin(a) * (pr + 6),
+      vx: Math.cos(a + (i - (nShots - 1) / 2) * 0.08) * sp, vy: Math.sin(a + (i - (nShots - 1) / 2) * 0.08) * sp,
+      r: (wp.r || 4) + (d.bulletSize || 0) + 3, dmg: wp.dmg * mul, t: 0,
+      pierce: (wp.pierce || 0) + (d.pierce || 0) + (cf >= 1 ? 4 : 1), lastHit: null, bounce: d.bounce || 0,
+      explode: (wp.explode || 0) * mul + (d.hitExplode || 0), homing: !!wp.homing,
+      color: stone ? this.stoneColor(stone) : '#ffe9a0',
+    });
+    this.shake = Math.max(this.shake, 2 + cf * 5);
+    this.spawnRing(p.x, p.y, '#ffe9a0');
+  }
+
+  tryMelee(wid, cmul) {
     const p = this.player;
     const w = CFG.weapons[wid || p.weapon];
     const stone = p.stones[wid || p.weapon];
@@ -1027,7 +1123,7 @@ class Game {
         if (Math.abs(da) < w.arc / 2) hitList.push(e);
       }
     }
-    for (const e of hitList) this.damageEnemy(e, w.dmg * (1 + this.levelStats.meleeDmg), stone);
+    for (const e of hitList) this.damageEnemy(e, w.dmg * (cmul || 1) * (1 + this.levelStats.meleeDmg), stone);
     // 锤 × 雷电：范围闪电
     const sdo = this.stoneObj(stone);
     if (sdo && (sdo.parts || [sdo.id]).includes('thunder')) {
@@ -1479,6 +1575,7 @@ class Game {
     return { id, r: this.rollRarity(), parts: [id] };
   }
   attachStone(wid, stone) {
+    if (!wid) return;
     const p = this.player;
     const s = this.stoneObj(stone);
     const cur = this.stoneObj(p.stones[wid]);
@@ -1706,6 +1803,7 @@ class Game {
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = []; this.wavePending = null;
     this.weaponDropThisRoom = 0; this.healDropThisRoom = 0;
     this.runeProgress = 0; this.sealSolved = false; this.secretDoor = null;
+    this.mines = [];
     this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.endlessWave++;
     const w = this.endlessWave;
@@ -1971,8 +2069,17 @@ class Game {
       if (this.meleeFx[i].life <= 0) this.meleeFx.splice(i, 1);
     }
     if (this.state === 'playing') {
+      if (this.roomState === 'clear' && this.pendingWeapons && this.pendingWeapons.length) this.openWeaponReward();
       if (this.wavePending) { this.wavePending.t -= dt; if (this.wavePending.t <= 0) this.flushWave(); }
       if (this.ultEcho) { this.ultEcho.t -= dt; if (this.ultEcho.t <= 0) { const u = this.ultEcho; this.ultEcho = null; this.aoeDamage(u.x, u.y, u.r, u.dmg); } }
+      if (this.mines && this.mines.length) {
+        for (let i = this.mines.length - 1; i >= 0; i--) {
+          const m = this.mines[i]; m.t += dt;
+          let boom = false;
+          for (const e of this.enemies) if (dist2(e.x, e.y, m.x, m.y) < (m.r + e.r) * (m.r + e.r)) { boom = true; break; }
+          if (boom || m.t > 25) { if (boom) this.aoeDamage(m.x, m.y, 110, m.dmg); this.mines.splice(i, 1); }
+        }
+      }
       this.updatePlayer(dt);
       this.updateEnemies(dt);
       this.updateBullets(dt);
@@ -1987,10 +2094,10 @@ class Game {
         this.fade = Math.min(1, this.fade + dt * 2.8);
         if (this.fade >= 1) {
           this.roomIdx++;
+          this.state = 'playing';
           if (this.nextIsEndless) { this.spawnEndlessRoom(true); } else { this.spawnRoom(true); }
           this.nextIsEndless = false;
           this.fadeMode = 'in';
-          this.state = 'playing';
         }
       } else {
         this.fade = Math.max(0, this.fade - dt * 2.8);
@@ -2029,13 +2136,24 @@ class Game {
       p.y += p.dy * dspd * dt;
     } else {
       const un = p.weapon ? 0 : (this.derived().unarmedMove || 0);
-      const spd = CFG.player.speed * (1 + (this.derived().move || 0) + un) * (1 + this.levelStats.move);
+      const spd = CFG.player.speed * (1 + (this.derived().move || 0) + un) * (1 + this.levelStats.move) * (p.charging ? 0.4 : 1);
       p.x += mx * spd * dt;
       p.y += my * spd * dt;
     }
     p.x = clamp(p.x, 20, CFG.roomW - 20);
     p.y = clamp(p.y, 20, CFG.roomH - 20);
     this.resolveTerrain(p, p.r * (p.scale || 1));
+    if (p.dashT > 0 && p.weapon === 'ram') {
+      for (const e of this.enemies.slice()) {
+        if ((e.ramCd || 0) > 0) continue;
+        if (dist2(p.x, p.y, e.x, e.y) < (p.r + e.r + 14) * (p.r + e.r + 14)) {
+          e.ramCd = 0.4;
+          this.damageEnemy(e, 24, p.stones[p.weapon]);
+          const dx = e.x - p.x, dy = e.y - p.y, dd = Math.hypot(dx, dy) || 1;
+          e.x += dx / dd * 30; e.y += dy / dd * 30;
+        }
+      }
+    }
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.iframe = Math.max(0, p.iframe - dt);
     p.spawnT = Math.max(0, p.spawnT - dt);
@@ -2099,9 +2217,29 @@ class Game {
     p.fireT -= dt;
     p.meleeCd = Math.max(0, p.meleeCd - dt);
     const wp = p.weapon ? CFG.weapons[p.weapon] : null;
-    if (fire && p.fireT <= 0) {
+    // 蓄力：按住积攒（移速降到 40%），松手释放
+    const chargeW = wp ? !!wp.charge : true;
+    if (chargeW) {
+      const ctMax = (wp && wp.chargeTime) || (wp ? 1.5 : 0.3);
+      if (!p.charging && fire && p.fireT <= 0 && p.meleeCd <= 0) { p.charging = true; p.chargeT = 0; }
+      if (p.charging) {
+        if (fire) {
+          p.chargeT = Math.min(ctMax, (p.chargeT || 0) + dt);
+        } else {
+          const cf = Math.min(1, (p.chargeT || 0) / ctMax);
+          p.charging = false; p.chargeT = 0;
+          this.releaseCharge(cf, wp);
+          if (wp) { if (wp.melee) p.meleeCd = wp.cd; else p.fireT = wp.interval / (1 + (d.fireRate || 0) + this.levelStats.fireRate); }
+          else p.meleeCd = CFG.unarmed.cd;
+        }
+      }
+    }
+    if (!chargeW && fire && p.fireT <= 0) {
       this.revealT = 1.5;
-      if (!wp || wp.melee) {
+      if (wp && wp.special) {
+        p.fireT = wp.interval || 0.6;
+        this.fireSpecial(wp);
+      } else if (!wp || wp.melee) {
         const cd = wp ? wp.cd : (CFG.unarmed.cd / (1 + (this.derived().unarmedRate || 0)));
         if (p.meleeCd <= 0) {
           p.meleeCd = cd;
@@ -2125,7 +2263,7 @@ class Game {
             vy: Math.sin(a) * wp.speed * (1 + (d.bulletSpeed || 0) + this.levelStats.bulletSpeed),
             r: (wp.r || 4) + (d.bulletSize || 0), dmg: wp.dmg, t: 0,
             pierce: (wp.pierce || 0) + (d.pierce || 0), lastHit: null, bounce: d.bounce || 0,
-            explode: wp.explode || 0, homing: !!wp.homing,
+            explode: wp.explode || 0, homing: !!wp.homing, boomerang: !!wp.boomerang,
             color: stone ? this.stoneColor(stone) : null,
           });
           this.particles.push({ kind: 'spark', x: p.x + Math.cos(p.face) * (pr + 10), y: p.y + Math.sin(p.face) * (pr + 10), vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, life: 0.08, maxLife: 0.08, size: 3, color: '#ffe9a0' });
@@ -2196,7 +2334,8 @@ class Game {
   /* ---------- 通关后的下一间房选择 ---------- */
   openRoomChoice() {
     if (this.state !== 'playing') return;
-    const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    // 只允许向前 1~3 间（不回头、不跳过 Boss/撤离），够不着就少给
+    const pool = [1, 2, 3].map(k => this.roomIdx + k).filter(i => i > this.roomIdx && i < 10 && i < CFG.rooms.length);
     const opts = [];
     while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     this.roomOptions = opts;
@@ -2236,6 +2375,7 @@ class Game {
     const p = this.player;
     for (const e of this.enemies) {
       e.hurtT = Math.max(0, e.hurtT - dt);
+      e.ramCd = Math.max(0, (e.ramCd || 0) - dt);
       e.contactCd = Math.max(0, e.contactCd - dt);
       e.slowT = Math.max(0, (e.slowT || 0) - dt);
       if (e.burnT > 0) {
@@ -2421,6 +2561,12 @@ class Game {
     const p = this.player;
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
+      if (b.boomerang && b.t > 0.4) {
+        const a = Math.atan2(p.y - b.y, p.x - b.x);
+        const sp = Math.hypot(b.vx, b.vy) || 1;
+        b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+        if (dist2(b.x, b.y, p.x, p.y) < 30 * 30) { this.bullets.splice(i, 1); continue; }
+      }
       if (b.homing && this.enemies.length) {
         let best = null, bd = Infinity;
         for (const e of this.enemies) {
@@ -2464,6 +2610,8 @@ class Game {
         if (e === b.lastHit) continue;
         if (dist2(b.x, b.y, e.x, e.y) < (e.r + b.r) * (e.r + b.r)) {
           const stone = this.player.stones[this.player.weapon];
+          const ultWas = this.ultCasting;
+          if (b.ult) this.ultCasting = true;
           this.damageEnemy(e, b.dmg, stone);
           if (b.explode) this.aoeDamage(b.x, b.y, 70, b.explode);
           const d2 = this.derived();
@@ -2474,6 +2622,7 @@ class Game {
             }
           }
           if (d2.hitExplode) this.aoeDamage(b.x, b.y, 80, d2.hitExplode);
+          if (b.ult) this.ultCasting = ultWas;
           if (b.pierce > 0) { b.pierce--; b.lastHit = e; }
           else { hit = true; }
           break;
@@ -2850,6 +2999,35 @@ class Game {
     } else if (wid === 'blade') {
       const ts = this.enemies.filter(e => Math.hypot(e.x - cx, e.y - cy) < 150);
       for (let i = 0; i < 5; i++) for (const e of ts.slice()) this.damageEnemy(e, 12 * mul, st);
+    } else if (wid === 'ram') {
+      this.aoeDamage(cx, cy, 180, 45 * mul);
+      for (const e of this.enemies) { const d = Math.hypot(e.x - cx, e.y - cy) || 1; if (d < 240) { e.x += (e.x - cx) / d * 40; e.y += (e.y - cy) / d * 40; } }
+    } else if (wid === 'mine') {
+      this.aoeDamage(cx, cy, 180, 45 * mul);
+    } else if (wid === 'gust') {
+      this.aoeDamage(cx, cy, 220, 45 * mul);
+      for (const e of this.enemies) { const d = Math.hypot(e.x - cx, e.y - cy) || 1; if (d < 260) { e.x += (e.x - cx) / d * 70; e.y += (e.y - cy) / d * 70; } }
+    } else if (wid === 'boomerang') {
+      const nb = Math.round(24 * cnt);
+      for (let i = 0; i < nb; i++) { const a = p.face + (i / Math.max(1, nb - 1) - 0.5) * 1.8; addB({ vx: Math.cos(a) * 700, vy: Math.sin(a) * 700, dmg: 15 * mul, r: 4, pierce: 99, boomerang: true }); }
+    } else if (wid === 'grapple') {
+      for (const e of this.enemies) { const d = Math.hypot(e.x - cx, e.y - cy) || 1; if (d < 400) { e.x += (cx - e.x) / d * Math.min(70, Math.max(0, d - 24)); e.y += (cy - e.y) / d * Math.min(70, Math.max(0, d - 24)); } }
+      this.aoeDamage(cx, cy, 180, 45 * mul);
+    } else if (wid === 'sword') {
+      this.aoeDamage(cx, cy, 160, 45 * mul);
+    } else if (wid === 'nailgun') {
+      const n2 = Math.round(24 * cnt);
+      for (let i = 0; i < n2; i++) { const a = i / n2 * TAU; addB({ vx: Math.cos(a) * 720, vy: Math.sin(a) * 720, dmg: 8 * mul, r: 2, pierce: 1 }); }
+    } else if (wid === 'crossbow') {
+      for (let i = 0; i < 3; i++) { const a = p.face + (i - 1) * 0.09; addB({ vx: Math.cos(a) * 1400, vy: Math.sin(a) * 1400, dmg: 26 * mul, r: 5, pierce: 99 }); }
+    } else if (wid === 'fireAxe') {
+      for (let i = 0; i < 3; i++) this.aoeDamage(cx + rand(-40, 40), cy + rand(-40, 40), 130, 30 * mul);
+      for (const e of this.enemies) { e.burnT = Math.max(e.burnT || 0, 3); e.burnDps = Math.max(e.burnDps || 0, 10); }
+    } else if (wid === 'bow') {
+      addB({ x: cx + Math.cos(p.face) * 30, y: cy + Math.sin(p.face) * 30, vx: Math.cos(p.face) * 2000, vy: Math.sin(p.face) * 2000, dmg: 120 * mul, r: 7, pierce: 99 });
+    } else if (wid === 'railgun') {
+      addB({ x: cx + Math.cos(p.face) * 30, y: cy + Math.sin(p.face) * 30, vx: Math.cos(p.face) * 3000, vy: Math.sin(p.face) * 3000, dmg: 130 * mul, r: 9, pierce: 99 });
+      for (const e of this.enemies.slice(0, 6)) { e.burnT = Math.max(e.burnT || 0, 2); e.burnDps = Math.max(e.burnDps || 0, 8); }
     } else {
       this.aoeDamage(cx, cy, 130, 30 * mul);   // 空手：拳气爆发
     }
@@ -2881,6 +3059,7 @@ class Game {
     if (E.breturn || E.freturn) this.ultEcho = { t: 0.5, x: cx, y: cy, r: 170, dmg: 25 * mul };
     for (let i = beforeCount; i < this.bullets.length; i++) {
       const b = this.bullets[i];
+      b.ult = true;
       if (E.fpierce) b.pierce = 99;
       if (E.fhoming) b.homing = true;
       if (E.fricochet) b.bounce = 3;
@@ -3071,6 +3250,11 @@ class Game {
       c.strokeStyle = 'rgba(224,91,74,0.5)'; c.lineWidth = 2;
       c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.stroke();
     }
+    if (this.mines) for (const m of this.mines) {
+      c.fillStyle = '#ffd27c'; c.beginPath(); c.arc(m.x, m.y, 6, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,210,124,0.5)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(m.x, m.y, 14, 0, TAU); c.stroke();
+    }
     // Boss 血条
     const boss = this.enemies.find(e => e.type === 'boss');
     if (boss) {
@@ -3206,6 +3390,15 @@ class Game {
   }
 
   drawEnemy(c, e) {
+    const artKey = e.type === 'elite' ? 'enemy_tank' : e.type === 'add' ? 'enemy_mage' : ('enemy_' + e.type);
+    const artImg = (typeof ASSETS !== 'undefined') ? ASSETS[artKey] : null;
+    if (artImg && artImg.complete && artImg.naturalWidth) {
+      const size = e.r * 4.6;
+      c.save();
+      if (e.hurtT > 0) c.globalAlpha = 0.65;
+      c.drawImage(artImg, e.x - size / 2, e.y - size * 0.6, size, size);
+      c.restore();
+    } else {
     const ms = e.r / 13;
     const tint = e.hurtT > 0;
     const col = e.color || '#e05b4a';
@@ -3249,6 +3442,7 @@ class Game {
     }
     c.shadowBlur = 0; c.shadowColor = 'transparent';
     c.restore();
+    }
     if (e.type === 'elite') {
       c.strokeStyle = '#e0a14a'; c.lineWidth = 3;
       c.beginPath(); c.arc(e.x, e.y, e.r + 6, 0, TAU); c.stroke();
@@ -3305,6 +3499,11 @@ class Game {
       c.globalAlpha = 1;
     }
     c.globalAlpha = hidd ? 0.45 : (blink ? 0.4 : 1);
+    const heroImg = (typeof ASSETS !== 'undefined') ? ASSETS.hero : null;
+    if (heroImg && heroImg.complete && heroImg.naturalWidth) {
+      const hsize = pr * 4.4;
+      c.drawImage(heroImg, p.x - hsize / 2, p.y - hsize * 0.58, hsize, hsize);
+    } else {
     // 2D 模型：兜帽主角
     const s = pr / 14;
     c.save();
@@ -3320,6 +3519,7 @@ class Game {
     c.fillStyle = '#7cf2c8'; c.beginPath(); c.arc(0, -24, 11, Math.PI, TAU); c.fill();
     c.fillStyle = '#17243a'; c.beginPath(); c.arc(-4, -19, 1.6, 0, TAU); c.arc(4, -19, 1.6, 0, TAU); c.fill();
     c.restore();
+    }
     c.globalAlpha = 1;
     // 枪口朝向
     c.strokeStyle = '#10131f'; c.lineWidth = 4; c.lineCap = 'round';
@@ -3383,12 +3583,16 @@ class Game {
     const mm = Math.floor(this.roomTimer / 60), ss = Math.floor(this.roomTimer % 60);
     const timeStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     info.textContent = (this.endless ? '无尽·第' + Math.max(1, this.endlessWave) + '波 · ' : '') +
-      `房间 ${this.roomIdx + 1}/${CFG.rooms.length}` +
+      (this.endless && this.roomIdx >= CFG.rooms.length ? '' : `房间 ${this.roomIdx + 1}/${CFG.rooms.length}`) +
       (this.totalWaves > 1 ? ' · 波次 ' + Math.min(this.waveIndex, this.totalWaves) + '/' + this.totalWaves : '') +
       ` · 击杀 ${this.kills}` +
       (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '') +
       (this.timerActive ? ' · ⏱ ' + timeStr + (this.corruption > 0 ? ' · 侵蚀 ' + this.corruption + '层(-' + this.corruption + '/s)' : '') : '') +
       ' · 大招 ' + Math.floor(this.ultCharge || 0) + '%' + (this.ultReady ? ' 就绪(F)' : '') + (this.ultStyle ? ' [' + (this.ultStyle === 'bruiser' ? '武断' : '技巧') + ']' : '');
+    if (p.charging) {
+      const cw = (p.weapon && CFG.weapons[p.weapon]) ? CFG.weapons[p.weapon] : CFG.unarmed;
+      info.textContent += ' · 蓄力 ' + Math.round(Math.min(1, (p.chargeT || 0) / (cw.chargeTime || 1.5)) * 100) + '%';
+    }
     const enchE = this.enemies && this.enemies.find(e => e.type === 'enchanter');
     if (enchE) info.textContent += ' · 附魔怪 ' + Math.ceil(enchE.escapeT) + 's';
     const eb = document.getElementById('energy');
@@ -3454,6 +3658,22 @@ class Game {
     if (tb) tb.style.display = this.state === 'title' ? 'inline-block' : 'none';
   }
 }
+
+/* ---------- 美术资源（ComfyUI 生成，加载失败自动回退程序化绘制） ---------- */
+const ASSETS = {};
+(function loadArtAssets() {
+  if (typeof Image === 'undefined') return;
+  const files = {
+    hero: 'assets/hero.png',
+    enemy_chaser: 'assets/enemy_chaser.png', enemy_shooter: 'assets/enemy_shooter.png',
+    enemy_mage: 'assets/enemy_mage.png', enemy_assassin: 'assets/enemy_assassin.png',
+    enemy_tank: 'assets/enemy_tank.png', enemy_boss: 'assets/enemy_boss.png',
+    enemy_enchanter: 'assets/enemy_enchanter.png',
+  };
+  for (const k in files) {
+    try { const im = new Image(); im.src = files[k]; ASSETS[k] = im; } catch (e) { /* ignore */ }
+  }
+})();
 
 /* ---------- 启动 ---------- */
 window.addEventListener('DOMContentLoaded', () => {

@@ -37,7 +37,7 @@ const CFG = {
     tank:    { r: 18, hp: 130, speed: 58, dmg: 14, color: '#8a7a5a', name: '重装' },
     assassin:{ r: 11, hp: 38,  speed: 170, dmg: 12, color: '#d05be0', name: '杀手',
                dashCd: 2.6 },
-    enchanter:{ r: 15, hp: 360, speed: 150, dmg: 12, color: '#f2d47c', name: '附魔怪' },
+    enchanter:{ r: 15, hp: 300, speed: 150, dmg: 12, color: '#f2d47c', name: '附魔怪' },
     add:     { r: 7,  hp: 12, speed: 175, dmg: 5,  color: '#c77be8', name: '使魔' },
   },
   refreshCost: 20,        // 祭坛刷新消耗能量
@@ -120,15 +120,15 @@ const CFG = {
     blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16, charge: true, chargeTime: 0.25 },
     sword:   { name: '长剑',   melee: true, cd: 0.45, range: 95, arc: 2.4, dmg: 22 },
     nailgun: { name: '钉枪',   interval: 0.09, speed: 900, dmg: 5, spread: 0.06, r: 2, pierce: 1 },
-    crossbow:{ name: '十字弩', interval: 0.8,  speed: 1100, dmg: 30, spread: 0.01, r: 3, pierce: 2 },
+    crossbow:{ name: '十字弩', interval: 0.8,  speed: 1100, dmg: 40, spread: 0.01, r: 3, pierce: 2 },
     fireAxe: { name: '烈焰战斧', melee: true, cd: 0.6, range: 85, arc: 2.2, dmg: 26, charge: true, chargeTime: 0.5 },
-    bow:     { name: '蓄能长弓', interval: 0.9, speed: 1000, dmg: 20, spread: 0.01, r: 3, pierce: 1, charge: true, chargeTime: 0.9 },
+    bow:     { name: '蓄能长弓', interval: 0.9, speed: 1000, dmg: 30, spread: 0.01, r: 3, pierce: 1, charge: true, chargeTime: 0.9 },
     railgun: { name: '电磁炮', interval: 1.5, speed: 2400, dmg: 70, spread: 0.005, r: 6, pierce: 99, charge: true, chargeTime: 1.0 },
-    ram:     { name: '撞击盾', melee: true, cd: 0.5, range: 60, arc: 2.0, dmg: 12, special: 'ram' },
+    ram:     { name: '撞击盾', melee: true, cd: 0.5, range: 60, arc: 2.0, dmg: 22, special: 'ram' },
     mine:    { name: '地雷匣', interval: 0.7, special: 'mine', dmg: 40 },
-    gust:    { name: '风压炮', interval: 0.8, special: 'gust', dmg: 6 },
-    boomerang:{ name: '回旋刃', interval: 0.55, speed: 800, dmg: 16, spread: 0.01, r: 7, pierce: 99, boomerang: true },
-    grapple: { name: '钩索枪', interval: 0.9, special: 'grapple', dmg: 14 },
+    gust:    { name: '风压炮', interval: 0.8, special: 'gust', dmg: 14 },
+    boomerang:{ name: '回旋刃', interval: 0.55, speed: 800, dmg: 24, spread: 0.01, r: 7, pierce: 99, boomerang: true },
+    grapple: { name: '钩索枪', interval: 0.9, special: 'grapple', dmg: 22 },
   },
   enchantTiers: [
     { name: '普通', color: '#c9cdf2', affixes: 1, uniques: 0 },
@@ -580,6 +580,7 @@ class Game {
     this.endlessWave = 0;
     this.nextIsEndless = false;
     this.pendingWeapons = [];
+    this.pendingStones = [];
     this.weaponDropThisRoom = 0;
     this.healDropThisRoom = 0;
     this.roomFx = null;
@@ -642,6 +643,7 @@ class Game {
     this.pickups = [];
     this.roomState = 'fight';
     const def = CFG.rooms[this.roomIdx];
+    this.roomBg = (def.boss || def.altar) ? 'bg_zone2' : 'bg_zone1';
     this.player.x = 100; this.player.y = CFG.roomH / 2;
     this.chest = null;
     this.shop = null;
@@ -1079,6 +1081,7 @@ class Game {
     const p = this.player;
     if (this.state !== 'playing') return;
     this.revealT = 1.5;
+    p.atkAnim = 0.16;
     const mul = 1 + cf * 1.5;
     if (!wp || wp.melee) {
       if (wp) this.tryMelee(p.weapon, mul); else this.tryUnarmed(mul);
@@ -1575,9 +1578,9 @@ class Game {
     return { id, r: this.rollRarity(), parts: [id] };
   }
   attachStone(wid, stone) {
-    if (!wid) return;
-    const p = this.player;
     const s = this.stoneObj(stone);
+    if (!wid) { this.pendingStones = this.pendingStones || []; this.pendingStones.push(s); this.toast('空手：技能石已暂存，装备武器后自动镶嵌'); return; }
+    const p = this.player;
     const cur = this.stoneObj(p.stones[wid]);
     if (!cur) { p.stones[wid] = s; this.toast('技能石：' + this.stoneLabel(s)); return; }
     const merged = this.fuseStones(cur, s);
@@ -1804,6 +1807,7 @@ class Game {
     this.weaponDropThisRoom = 0; this.healDropThisRoom = 0;
     this.runeProgress = 0; this.sealSolved = false; this.secretDoor = null;
     this.mines = [];
+    this.roomBg = 'bg_zone1';
     this.terrain = { walls: [], covers: [], bushes: [], pits: [], spikes: [] };
     this.endlessWave++;
     const w = this.endlessWave;
@@ -1976,7 +1980,7 @@ class Game {
   killEnemy(e) {
     if (e.dead) return;      // 防重入：击杀爆炸递归的"左脚踩右脚"护栏
     e.dead = true;
-    if (e.type === 'enchanter') this.dropEnchant(e);
+    if (e.type === 'enchanter') this.dropEnchant(e, true);
     this.killDists = this.killDists || [];
     this.killDists.push(Math.hypot(e.x - this.player.x, e.y - this.player.y));
     if (this.killDists.length > 20) this.killDists.shift();
@@ -2070,6 +2074,7 @@ class Game {
     }
     if (this.state === 'playing') {
       if (this.roomState === 'clear' && this.pendingWeapons && this.pendingWeapons.length) this.openWeaponReward();
+      if (this.player.weapon && this.pendingStones && this.pendingStones.length) this.attachStone(this.player.weapon, this.pendingStones.shift());
       if (this.wavePending) { this.wavePending.t -= dt; if (this.wavePending.t <= 0) this.flushWave(); }
       if (this.ultEcho) { this.ultEcho.t -= dt; if (this.ultEcho.t <= 0) { const u = this.ultEcho; this.ultEcho = null; this.aoeDamage(u.x, u.y, u.r, u.dmg); } }
       if (this.mines && this.mines.length) {
@@ -2215,6 +2220,7 @@ class Game {
 
     // 攻击
     p.fireT -= dt;
+    p.atkAnim = Math.max(0, (p.atkAnim || 0) - dt);
     p.meleeCd = Math.max(0, p.meleeCd - dt);
     const wp = p.weapon ? CFG.weapons[p.weapon] : null;
     // 蓄力：按住积攒（移速降到 40%），松手释放
@@ -2236,6 +2242,7 @@ class Game {
     }
     if (!chargeW && fire && p.fireT <= 0) {
       this.revealT = 1.5;
+      p.atkAnim = 0.12;
       if (wp && wp.special) {
         p.fireT = wp.interval || 0.6;
         this.fireSpecial(wp);
@@ -2375,6 +2382,7 @@ class Game {
     const p = this.player;
     for (const e of this.enemies) {
       e.hurtT = Math.max(0, e.hurtT - dt);
+      e.atkAnim = Math.max(0, (e.atkAnim || 0) - dt);
       e.ramCd = Math.max(0, (e.ramCd || 0) - dt);
       e.contactCd = Math.max(0, e.contactCd - dt);
       e.slowT = Math.max(0, (e.slowT || 0) - dt);
@@ -2454,6 +2462,7 @@ class Game {
             if (e.dashCd <= 0 && d < 420 && d > 90) {
               e.dashCd = CFG.enemies.assassin.dashCd;
               e.dashT = 0.22;
+              e.atkAnim = 0.15;
               e.dx = nx; e.dy = ny;
             }
           }
@@ -2471,12 +2480,14 @@ class Game {
             e.fireT -= dt;
             if (e.fireT <= 0 && d < 660 && los) {
               e.fireT = CFG.boss.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
+              e.atkAnim = 0.18;
               const a = Math.atan2(ny, nx);
               this.ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * CFG.boss.bulletSpeed, vy: Math.sin(a) * CFG.boss.bulletSpeed, r: 6, dmg: e.dmg, color: '#7cf2c8', t: 0 });
             }
             if (e.dashCd <= 0 && d > 130 && d < 520 && los) {
               e.dashCd = CFG.boss.dashCd;
               e.dashT = 0.45;
+              e.atkAnim = 0.2;
               e.dx = nx; e.dy = ny;
             }
           }
@@ -2490,6 +2501,7 @@ class Game {
           e.fireT -= dt;
           if (e.fireT <= 0 && d < 620 && los) {
             e.fireT = CFG.enemies.shooter.fireCd * ((this.roomFx && this.roomFx.fireCdMul) || 1);
+            e.atkAnim = 0.15;
             const a = Math.atan2(ny, nx);
             this.ebullets.push({
               x: e.x, y: e.y, vx: Math.cos(a) * CFG.enemies.shooter.bulletSpeed,
@@ -2507,6 +2519,7 @@ class Game {
           e.spawnT -= dt;
           if (e.spawnT <= 0 && e.adds < CFG.enemies.mage.maxAdds) {
             e.spawnT = CFG.enemies.mage.spawnCd;
+            e.atkAnim = 0.2;
             e.adds++;
             const a = rand(0, TAU);
             this.enemies.push(this.makeEnemy('add', e.x + Math.cos(a) * 34, e.y + Math.sin(a) * 34, e));
@@ -2551,6 +2564,7 @@ class Game {
       if (d < p.r * (p.scale || 1) + e.r + 4 && e.contactCd <= 0) {
         this.hurtPlayer(e.dmg);
         e.contactCd = 0.6;
+        e.atkAnim = 0.15;
         const th = this.derived().thorns;
         if (th) this.damageEnemy(e, th, null, -99);
       }
@@ -2860,14 +2874,14 @@ class Game {
       if (!this.circleBlocked(x, y, 20) && dist2(x, y, this.player.x, this.player.y) > 220 * 220) break;
     }
     const e = this.makeEnemy('enchanter', x, y, null);
-    e.escapeT = 24;
+    e.escapeT = 30;
     this.enemies.push(e);
-    this.toast('附魔怪出现了！24 秒内击败它（逃跑时按剩余血量掉附魔石）');
+    this.toast('附魔怪出现了！30 秒内击败它（逃跑时按剩余血量掉附魔石）');
   }
-  dropEnchant(e) {
+  dropEnchant(e, killed) {
     if (this.enchantDropped) return;
     this.enchantDropped = true;
-    const frac = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+    const frac = killed ? 1 : Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
     const ench = this.rollEnchant(frac);
     this.pickups.push({ kind: 'enchant', data: ench, x: e.x, y: e.y, r: 12, t: 0, color: ench.color });
     this.toast('附魔石掉落：[' + ench.tierName + '] ' + ench.name);
@@ -2876,7 +2890,7 @@ class Game {
     const idx = this.enemies.indexOf(e);
     if (idx >= 0) this.enemies.splice(idx, 1);
     e.dead = true;
-    this.dropEnchant(e);
+    this.dropEnchant(e, false);
     this.toast('附魔怪逃走了……留下了附魔石');
   }
 
@@ -3151,6 +3165,11 @@ class Game {
         for (let i = 0; i < CFG.roomW / T; i++) this.floorTile(c, i * T, j * T, T, i, j);
       }
     }
+    // 背景主题图（ComfyUI 生成，低透明度叠加）
+    const bgA = (typeof ASSETS !== 'undefined') ? ASSETS[this.roomBg || 'bg_zone1'] : null;
+    if (bgA && bgA.complete && bgA.naturalWidth) {
+      c.save(); c.globalAlpha = 0.32; c.drawImage(bgA, 0, 0, CFG.roomW, CFG.roomH); c.restore();
+    }
     // 地形：草丛 / 掩体 / 墙块 / 深渊 / 尖刺
     for (const b of this.terrain.bushes) this.drawBush(c, b.x, b.y, b.r);
     for (const cv of this.terrain.covers) {
@@ -3393,7 +3412,8 @@ class Game {
     const artKey = e.type === 'elite' ? 'enemy_tank' : e.type === 'add' ? 'enemy_mage' : ('enemy_' + e.type);
     const artImg = (typeof ASSETS !== 'undefined') ? ASSETS[artKey] : null;
     if (artImg && artImg.complete && artImg.naturalWidth) {
-      const size = e.r * 4.6;
+      const ak = e.atkAnim > 0 ? Math.min(1, e.atkAnim / 0.15) : 0;
+      const size = e.r * 4.6 * (1 + ak * 0.14);
       c.save();
       if (e.hurtT > 0) c.globalAlpha = 0.65;
       c.drawImage(artImg, e.x - size / 2, e.y - size * 0.6, size, size);
@@ -3501,8 +3521,10 @@ class Game {
     c.globalAlpha = hidd ? 0.45 : (blink ? 0.4 : 1);
     const heroImg = (typeof ASSETS !== 'undefined') ? ASSETS.hero : null;
     if (heroImg && heroImg.complete && heroImg.naturalWidth) {
-      const hsize = pr * 4.4;
-      c.drawImage(heroImg, p.x - hsize / 2, p.y - hsize * 0.58, hsize, hsize);
+      const aa = p.atkAnim > 0 ? Math.min(1, p.atkAnim / 0.12) : 0;
+      const hsize = pr * 4.4 * (1 + aa * 0.12);
+      const hx = p.x - hsize / 2 + fx * aa * 5;
+      c.drawImage(heroImg, hx, p.y - hsize * 0.58, hsize, hsize);
     } else {
     // 2D 模型：兜帽主角
     const s = pr / 14;
@@ -3583,7 +3605,7 @@ class Game {
     const mm = Math.floor(this.roomTimer / 60), ss = Math.floor(this.roomTimer % 60);
     const timeStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
     info.textContent = (this.endless ? '无尽·第' + Math.max(1, this.endlessWave) + '波 · ' : '') +
-      (this.endless && this.roomIdx >= CFG.rooms.length ? '' : `房间 ${this.roomIdx + 1}/${CFG.rooms.length}`) +
+      (this.endless && this.roomIdx >= CFG.rooms.length ? '无尽深处' : `房间 ${this.roomIdx + 1}/${CFG.rooms.length}`) +
       (this.totalWaves > 1 ? ' · 波次 ' + Math.min(this.waveIndex, this.totalWaves) + '/' + this.totalWaves : '') +
       ` · 击杀 ${this.kills}` +
       (this.roomAffixName ? ' · 词条:' + this.roomAffixName : '') +
@@ -3669,6 +3691,7 @@ const ASSETS = {};
     enemy_mage: 'assets/enemy_mage.png', enemy_assassin: 'assets/enemy_assassin.png',
     enemy_tank: 'assets/enemy_tank.png', enemy_boss: 'assets/enemy_boss.png',
     enemy_enchanter: 'assets/enemy_enchanter.png',
+    bg_zone1: 'assets/bg_zone1.png', bg_zone2: 'assets/bg_zone2.png',
   };
   for (const k in files) {
     try { const im = new Image(); im.src = files[k]; ASSETS[k] = im; } catch (e) { /* ignore */ }

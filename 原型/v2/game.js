@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -31,6 +31,7 @@
       };
       this.loadAssets();
       this.bindInput();
+      this.bindTouch();
       this.showTitle();
       this._lastTs = 0;
       this.raf = this.raf.bind(this);
@@ -74,6 +75,7 @@
         this.mouse.y = (e.clientY - r.top) * (H / (r.height || H));
       });
       this.cv.addEventListener('mousedown', e => {
+        if (this.touch && this.touch.on) return;
         e.preventDefault();
         if (e.button === 0) this.mouse.down = true;
         if (e.button === 2) this.mouse.right = true;
@@ -84,6 +86,59 @@
       });
       this.cv.addEventListener('contextmenu', e => e.preventDefault());
       window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; if (this.state === 'play') this.paused = true; });
+    }
+
+    /* ---------------- 触屏：左侧浮动摇杆 + 右下按钮（自动瞄准） ---------------- */
+    bindTouch() {
+      const stage = document.getElementById('stage');
+      if (!stage || !stage.addEventListener) return;
+      const joy = document.getElementById('joy'), knob = document.getElementById('joyKnob'), tui = document.getElementById('touchUI');
+      this.touch = { on: false, id: null, ox: 0, oy: 0, mx: 0, my: 0 };
+      const activate = () => { if (!this.touch.on) { this.touch.on = true; if (tui) tui.classList.add('on'); } };
+      window.addEventListener('touchstart', activate, { passive: true });
+      stage.addEventListener('touchstart', e => {
+        if (this.state !== 'play' || this.touch.id !== null) return;
+        const t = e.changedTouches[0]; const r = stage.getBoundingClientRect();
+        const x = t.clientX - r.left, y = t.clientY - r.top;
+        if (x > r.width * 0.5) return;
+        e.preventDefault();
+        this.touch.id = t.identifier; this.touch.ox = x; this.touch.oy = y; this.touch.mx = 0; this.touch.my = 0;
+        if (joy) { joy.style.left = x + 'px'; joy.style.top = y + 'px'; joy.classList.add('on'); }
+        if (knob) knob.style.transform = 'translate(-50%, -50%)';
+      }, { passive: false });
+      stage.addEventListener('touchmove', e => {
+        if (this.touch.id === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier !== this.touch.id) continue;
+          const r = stage.getBoundingClientRect();
+          const dx = t.clientX - r.left - this.touch.ox, dy = t.clientY - r.top - this.touch.oy;
+          const m = Math.hypot(dx, dy) || 1; const k = Math.min(1, m / 52);
+          this.touch.mx = dx / m * k; this.touch.my = dy / m * k;
+          if (knob) knob.style.transform = 'translate(calc(-50% + ' + (dx / m * k * 36) + 'px), calc(-50% + ' + (dy / m * k * 36) + 'px))';
+        }
+      }, { passive: true });
+      const end = e => {
+        if (this.touch.id === null) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier !== this.touch.id) continue;
+          this.touch.id = null; this.touch.mx = 0; this.touch.my = 0;
+          if (joy) joy.classList.remove('on');
+          if (knob) knob.style.transform = 'translate(-50%, -50%)';
+        }
+      };
+      stage.addEventListener('touchend', end); stage.addEventListener('touchcancel', end);
+      const bindBtn = (id, down, up) => {
+        const el = document.getElementById(id); if (!el || !el.addEventListener) return;
+        el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); activate(); down(); }, { passive: false });
+        const uf = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (up) up(); };
+        el.addEventListener('touchend', uf, { passive: false });
+        el.addEventListener('touchcancel', uf, { passive: false });
+      };
+      bindBtn('tbAttack', () => { this.mouse.down = true; }, () => { this.mouse.down = false; });
+      bindBtn('tbCharge', () => { this.mouse.right = true; }, () => { this.mouse.right = false; });
+      bindBtn('tbDash', () => this.tryDash());
+      bindBtn('tbUlt', () => this.castUlt());
+      bindBtn('tbBurn', () => this.burnBlood());
     }
 
     /* ---------------- 音效（WebAudio 合成，无素材） ---------------- */
@@ -182,7 +237,7 @@
         <div class="choiceKicker">HOW TO PLAY</div>
         <h2>玩法说明</h2>
         <div class="helpGrid">
-          <div class="helpBox"><b>操作</b><p>WASD 移动　鼠标瞄准<br>左键 攻击（按住连打 / 连射）<br>右键 按住蓄力 → 松开重击<br>空格 闪避（有无敌帧）<br>F 残响（能量满 100% 才能放）<br>E 燃血　·　Esc 暂停</p></div>
+          <div class="helpBox"><b>操作</b><p>WASD 移动　鼠标瞄准<br>左键 攻击（按住连打 / 连射）<br>右键 按住蓄力 → 松开重击<br>空格 闪避（有无敌帧）<br>F 残响（能量满 100% 才能放）<br>E 燃血　·　Esc 暂停<br><br>触屏：左侧拖动移动（自动瞄准）<br>右下 攻击 / 蓄力 / 闪避 / 残响 / 燃血</p></div>
           <div class="helpBox"><b>血线</b><p>单次受伤 ≤ 最大生命 30%<br>命线：致死时「断线重续」——回 35% 血 / 2.6s 无敌 / 清空弹幕<br>险境（&lt;40% 生命）：沸腾 + 逆血生效<br>燃血：花 9% 生命换 26 能量 + 3 秒沸腾<br>回血很少，别指望回满</p></div>
           <div class="helpBox"><b>技巧</b><p>极限闪避：无敌帧里本来会中的弹 → +12 能量 / 慢动作 / 下一发必暴击<br>擦弹：子弹擦身 30px → +2 能量<br>蓄力：满蓄约 6 倍威力；<b>蓄力中闪避不会丢蓄力</b><br>残响：瞬发无敌 + 清空弹幕 + 回 6 血</p></div>
           <div class="helpBox"><b>构筑</b><p>每清一波 → 三选一（可跳过换 20 血）<br>24 个刻印可叠；凑齐两个自动触发「聚变」（16 条）<br>「源器淬炼」使源器 Lv+1（上限 5）<br>卡面上的「聚变线索」会提示能凑什么</p></div>
@@ -211,6 +266,7 @@
       this.fusions = {}; this.slowT = 0; this.hitStop = 0; this.shake = 0; this.flash = 0; this.hurtFlash = 0;
       this.bannerText = ''; this.bannerT = 0; this.bannerColor = '#7cf2c8';
       this.victoryT = 0; this.won = false; this.paused = false; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
+      if (this.touch) { this.touch.mx = 0; this.touch.my = 0; this.touch.id = null; }
       this.safe = null; this.collapseT = 0;
       this.waveName = D.waves[0].name;
       this.calc();
@@ -490,12 +546,18 @@
       p.aegisT = Math.max(0, p.aegisT - dt);
       p.dashCd = Math.max(0, p.dashCd - dt);
       p.atkCd = Math.max(0, p.atkCd - dt);
-      p.face = Math.atan2(this.mouse.y - p.y, this.mouse.x - p.x);
+      if (this.touch && this.touch.on) {
+        let ne = null, nd = Infinity;
+        for (const te of this.enemies) { const dd = dist2(te.x, te.y, p.x, p.y); if (dd < nd) { nd = dd; ne = te; } }
+        if (ne) p.face = Math.atan2(ne.y - p.y, ne.x - p.x);
+        else if (this.touch.mx || this.touch.my) p.face = Math.atan2(this.touch.my, this.touch.mx);
+      } else p.face = Math.atan2(this.mouse.y - p.y, this.mouse.x - p.x);
       let mx = 0, my = 0;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) mx -= 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) my -= 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) my += 1;
+      if (this.touch && this.touch.on && (this.touch.mx || this.touch.my)) { mx = this.touch.mx; my = this.touch.my; }
       const ml = Math.hypot(mx, my);
       if (p.dashT > 0) {
         p.dashT -= dt;

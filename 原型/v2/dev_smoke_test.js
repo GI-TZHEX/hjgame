@@ -272,4 +272,14 @@ must(g.player.charging === true && g.player.chargeT > 0.1, 'charge kept through 
 g.mouse.right = false; g.updatePlayer(0.01);
 must(g.player.charging === false, 'charge released');
 console.log('CHARGE_DASH_OK ct=' + g.player.chargeT.toFixed(2));
+// ---------- 触屏：摇杆移动 + 自动瞄准 ----------
+g.startRun('fist'); g.spawns = []; g.enemies = [];
+g.touch.on = true; g.touch.mx = 1; g.touch.my = 0; g.keys.clear();
+const tx0 = g.player.x;
+const tgtT = g.spawnEnemy('chaser', g.player.x, g.player.y - 100);
+g.updatePlayer(0.05);
+must(g.player.x > tx0, 'touch move');
+must(Math.abs(g.player.face + Math.PI / 2) < 0.1, 'touch auto aim ' + g.player.face.toFixed(2));
+g.touch.on = false; g.touch.mx = 0; g.touch.my = 0; g.enemies = [];
+console.log('TOUCH_OK');
 console.log('ALL_V2_OK');

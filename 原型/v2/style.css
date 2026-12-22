@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 — 样式：深色 / 克制 / 排版感 */
+﻿/* 汇界 · 逆命 — 样式：深色 / 克制 / 排版感 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: #05070e; overflow: hidden; }
 body {
@@ -139,3 +139,18 @@ body {
 .helpBox p b{display:inline;color:#ffd27c;letter-spacing:0;font-size:13px;}
 .helpWrap .primary{margin-top:16px;}
 @media (max-width: 1000px){.helpGrid{grid-template-columns:1fr 1fr;}}
+
+/* ---------- 触屏 UI ---------- */
+body{touch-action:none;}
+#touchUI{position:absolute;inset:0;z-index:14;display:none;pointer-events:none;}
+#touchUI.on{display:block;}
+#joy{position:absolute;width:110px;height:110px;margin-left:-55px;margin-top:-55px;border-radius:50%;border:2px solid rgba(124,242,200,.35);background:rgba(10,18,32,.5);display:none;}
+#joy.on{display:block;}
+#joyKnob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:rgba(124,242,200,.4);border:1px solid rgba(124,242,200,.7);transform:translate(-50%,-50%);}
+#tbtns{position:absolute;right:14px;bottom:64px;display:grid;grid-template-columns:repeat(3,auto);gap:8px;align-items:end;justify-items:center;pointer-events:none;}
+.tb{pointer-events:auto;width:62px;height:62px;border-radius:50%;background:rgba(16,26,46,.75);border:1px solid rgba(124,242,200,.4);color:#c9d0ee;font-family:inherit;font-size:13px;letter-spacing:1px;user-select:none;-webkit-user-select:none;touch-action:none;}
+#tbAttack{width:86px;height:86px;font-size:16px;font-weight:700;color:#7cf2c8;border-color:rgba(124,242,200,.6);}
+#tbUlt{color:#ffd27c;}
+#tbBurn{color:#ff8a6a;}
+.tb:active{background:rgba(40,60,100,.85);}
+

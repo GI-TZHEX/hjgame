@@ -15,7 +15,7 @@ const D = {
       tag: '近战 · 蓄力', skill: '第 3 击「崩」· 蓄意轰拳', heavy: '蓄意轰拳', ult: '崩天',
       desc: '贴脸连打，第 3 击「崩」1.8× 伤害并击退。按住右键蓄力，满蓄轰出冲击波。' },
     blade: { name: '星刃', kind: 'melee', color: '#e08ad8',
-      interval: 0.28, dmg: 28, range: 70, arc: 1.8, lunge: 46, chargeMax: 0.8,
+      interval: 0.28, dmg: 28, range: 70, arc: 1.8, lunge: 36, chargeMax: 0.8,
       tag: '近战 · 突进', skill: '第 3 击放剑气 · 斩月', heavy: '斩月', ult: '千刃',
       desc: '前冲斩击；第 3 击放出一道穿透剑气。右键蓄力「斩月」横扫前方。' },
     gun:   { name: '脉冲铳', kind: 'ranged', color: '#7cc8ff',

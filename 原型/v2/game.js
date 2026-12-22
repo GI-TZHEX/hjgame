@@ -250,7 +250,7 @@
           <div class="helpBox"><b>血线</b><p>单次受伤 ≤ 最大生命 30%<br>命线：致死时「断线重续」——回 35% 血 / 2.6s 无敌 / 清空弹幕<br>险境（&lt;40% 生命）：沸腾 + 逆血生效<br>燃血：花 9% 生命换 26 能量 + 3 秒沸腾<br>回血很少，别指望回满</p></div>
           <div class="helpBox"><b>技巧</b><p>极限闪避：无敌帧里本来会中的弹 → +12 能量 / 慢动作 / 下一发必暴击<br>擦弹：子弹擦身 30px → +2 能量<br>蓄力：满蓄约 6 倍威力；<b>蓄力中闪避不会丢蓄力</b><br>残响：瞬发无敌 + 清空弹幕 + 回 6 血</p></div>
           <div class="helpBox"><b>构筑</b><p>每清一波 → 三选一（可跳过换 20 血）<br>24 个刻印可叠；凑齐两个自动触发「聚变」（16 条）<br>「源器淬炼」使源器 Lv+1（上限 5）<br>卡面上的「聚变线索」会提示能凑什么</p></div>
-          <div class="helpBox"><b>敌人</b><p>红线 / 瞄准线 / 落点圈 = 攻击前摇，能读就能躲<br>汇界坍缩：第 2 波起安全区逐波缩小，场外持续掉血<br>敌意沸腾：一波超过 18 秒，全体敌人加速</p></div>
+          <div class="helpBox"><b>敌人</b><p>红线 / 瞄准线 / 落点圈 = 攻击前摇，能读就能躲<br>汇界坍缩：第 2 波起安全区逐波缩小，场外持续掉血<br>敌意沸腾：一波超过 22 秒，全体敌人加速</p></div>
           <div class="helpBox"><b>目标</b><p>撑过前 7 波，击败第 8 波 Boss「投影·你」。<br>每局记录下来：最高波次、聚变图鉴、余烬。<br>去凑一套只属于你的套路。</p></div>
         </div>
         <button class="primary" id="helpBack">明白了</button>
@@ -615,7 +615,7 @@
         p.charging = false;
         const hcf = p.chargeT / w.chargeMax;
         p.chargeT = 0;
-        if (hcf >= 0.25) this.releaseHeavy(hcf);   // 轻点（<25% 蓄力）视为取消，防止连点重击
+        if (hcf >= 0.5) this.releaseHeavy(hcf);   // 至少蓄到 50% 才放重击（防轻点连发）
       }
       if (!p.charging && this.mouse.down && p.atkCd <= 0 && p.dashT <= 0) this.basicAttack();
       this.checkGraze();
@@ -633,7 +633,7 @@
         this.sfx(third ? 'heavy' : 'swing');
       } else if (this.wid === 'blade') {
         p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
-        const lunge = w.lunge * (1 + 0.1 * (p.wlv - 1));
+        const lunge = w.lunge * (1 + 0.06 * (p.wlv - 1));
         const ox = p.x, oy = p.y;
         this.doSwing(p.face, w.range + lunge, w.arc, base, { knock: 14, color: w.color });
         if (st.shots) this.doSwing(p.face, w.range + lunge, w.arc, base * 0.5, { silent: true, color: '#ffd4f5', knock: 0 });
@@ -685,15 +685,17 @@
         // 先原地横扫 + 放剑气，再突进：贴脸也能斩中
         const dist = 150 + cf * 90;
         const ox = p.x, oy = p.y;
-        this.doSwing(p.face, 150, 2.6, base * (1.0 + cf * 4.6), { knock: 40, color: '#e08ad8', big: true, silent: true });
-        for (let k = -1; k <= 1; k++) this.spawnBullet({ x: ox, y: oy, vx: Math.cos(p.face + k * 0.18) * 900, vy: Math.sin(p.face + k * 0.18) * 900, r: 12, dmg: base * (0.8 + cf * 1.5), pierce: 4, color: '#e08ad8' });
+        this.doSwing(p.face, 120 + dist, 2.4, base * (1.0 + cf * 4.6), { knock: 40, color: '#e08ad8', big: true, silent: true });
+        for (let k = -1; k <= 1; k++) this.spawnBullet({ x: ox, y: oy, vx: Math.cos(p.face + k * 0.12) * 900, vy: Math.sin(p.face + k * 0.12) * 900, r: 12, dmg: base * (0.8 + cf * 1.5), pierce: 4, color: '#e08ad8' });
         p.x = clamp(ox + Math.cos(p.face) * dist, A.x + p.r + 4, A.x + A.w - p.r - 4);
         p.y = clamp(oy + Math.sin(p.face) * dist, A.y + p.r + 4, A.y + A.h - p.r - 4);
+        // 落点回身斩（360°）：穿越后身后的敌人也吃伤害
+        this.doSwing(p.face, 170, TAU, base * (0.6 + cf * 1.2), { knock: 24, color: '#e08ad8', silent: true });
       } else if (this.wid === 'gun') {
-        this.spawnBullet({ x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, vx: Math.cos(p.face) * 1100, vy: Math.sin(p.face) * 1100, r: 11, dmg: base * (1.5 + cf * 4.5), pierce: 99, explode: 25 + cf * 45, color: '#9ad8ff' });
+        this.spawnBullet({ x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, vx: Math.cos(p.face) * 1100, vy: Math.sin(p.face) * 1100, r: 11, dmg: base * (1.5 + cf * 4.5), pierce: 99, explode: 10 + cf * 60, color: '#9ad8ff' });
         this.shake = Math.max(this.shake, 10);
       } else if (this.wid === 'boomerang') {
-        this.spawnBullet({ x: p.x + Math.cos(p.face) * 22, y: p.y + Math.sin(p.face) * 22, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 22, dmg: base * (1.8 + cf * 5.2), pierce: 60, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.65, boomSpeed: 820, explode: 30 + cf * 30 + (st.explode || 0) });
+        this.spawnBullet({ x: p.x + Math.cos(p.face) * 22, y: p.y + Math.sin(p.face) * 22, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 22, dmg: base * (1.8 + cf * 5.2), pierce: 60, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.65, boomSpeed: 820, explode: 15 + cf * 45 + (st.explode || 0) });
         this.shake = Math.max(this.shake, 8);
       } else {
         const targets = this.enemies.slice(0, 5);
@@ -824,7 +826,7 @@
     }
     bulletHit(b, e) {
       this.dealDamage(e, b.dmg, {});
-      if (b.explode) this.aoe(b.x, b.y, 60, b.explode);
+      if (b.explode && !b.exploded) { b.exploded = true; this.aoe(b.x, b.y, 60, b.explode); }
       if (b.split && b.tier === 0) {
         for (let k = 0; k < 2; k++) {
           const a = rand(0, TAU);
@@ -1094,6 +1096,7 @@
     burnBlood() {
       const p = this.player;
       if (this.state !== 'play' || !p) return;
+      if ((this.ultLockT || 0) > 0) { this.sfx('deny'); return; }
       if (p.energy >= 100) { this.sfx('deny'); return; }
       const cost = Math.max(6, Math.round(p.maxHp * 0.09));
       if (p.hp <= cost + 8) { this.sfx('deny'); this.floats.push({ x: p.x, y: p.y - 30, vy: -36, life: .5, max: .5, text: '生命不足', color: '#ff8a6a', size: 13 }); return; }
@@ -1425,7 +1428,7 @@
         c.fillStyle = 'rgba(4,6,12,0.6)'; c.fillRect(0, 0, W, H);
         c.textAlign = 'center';
         c.fillStyle = '#eaf2ff'; c.font = '700 44px "Microsoft YaHei"'; c.fillText('已暂停', W / 2, H / 2 - 12);
-        c.fillStyle = '#9aa3c7'; c.font = '15px "Microsoft YaHei"'; c.fillText('按 Esc 继续', W / 2, H / 2 + 34);
+        c.fillStyle = '#9aa3c7'; c.font = '15px "Microsoft YaHei"'; c.fillText('按 Esc 继续（触屏点「暂停」键）', W / 2, H / 2 + 34);
         c.fillStyle = '#6f78a0'; c.font = '13px "Microsoft YaHei"'; c.fillText('左键攻击 · 右键蓄力 · 空格闪避 · F 残响 · E 燃血', W / 2, H / 2 + 66);
       }
       if (this.bannerT > 0) {

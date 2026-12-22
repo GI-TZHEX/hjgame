@@ -401,4 +401,29 @@ g.startRun('fist'); g.spawns = []; g.enemies = [];
   must(el2.dead === true, 'realistic one punch elite hp=' + el2.hp);
   console.log('ONE_PUNCH_REAL_OK dmg=' + Math.round(b2 - el2.hp));
 }
+// ================= QA 二轮回归 =================
+// A) 残响回能锁里按 E 不会白扣血
+g.startRun('fist'); g.spawns = []; g.enemies = []; g.player.energy = 100; g.castUlt();
+const hpA = g.player.hp; g.burnBlood();
+must(g.player.hp === hpA, 'burnBlood blocked in ult lock');
+// B) 每颗子弹只爆一次（穿透不再多次爆炸）
+g.startRun('gun'); g.spawns = []; g.enemies = [];
+const q1 = g.spawnEnemy('chaser', 500, 360); const q2 = g.spawnEnemy('chaser', 530, 360);
+q1.hp = 99999; q1.maxHp = 99999; q2.hp = 99999; q2.maxHp = 99999;
+const bb2 = g.spawnBullet({ x: q1.x, y: q1.y, vx: 0, vy: 0, dmg: 10, explode: 50, tier: 0, split: 0 });
+g.bulletHit(bb2, q1); g.bulletHit(bb2, q2);
+must(99999 - q2.hp <= 70, 'explode once q2 lost=' + (99999 - q2.hp));
+// C) 星刃重击中距
+g.startRun('blade'); g.spawns = []; g.enemies = []; g.keys.clear();
+const elM = g.spawnEnemy('elite', g.player.x + 250, g.player.y); elM.hp = 99999; elM.maxHp = 99999; elM.stunT = 999; elM.speed = 0;
+g.mouse.x = g.player.x + 100; g.mouse.y = g.player.y; g.updatePlayer(0.001);
+const bM = elM.hp; g.releaseHeavy(1);
+for (let i = 0; i < 40; i++) g.update(0.016);
+must(bM - elM.hp >= 150, 'blade heavy midrange dmg=' + Math.round(bM - elM.hp));
+// D) 蓄力 <50% 不出重击
+g.startRun('gun'); g.spawns = []; g.enemies = []; g.keys.clear(); g.mouse.down = false;
+g.mouse.right = true; for (let i = 0; i < 12; i++) g.updatePlayer(0.016);
+g.mouse.right = false; g.updatePlayer(0.016);
+must(g.player.atkCd === 0, 'sub-50% charge no heavy atkCd=' + g.player.atkCd);
+console.log('QA_RECHECK_OK');
 console.log('ALL_V2_OK');

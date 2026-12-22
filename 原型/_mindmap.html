@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>汇界 V0.28a 系统思维导图</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1900px;background:#0b0e1c;color:#e8ecff;font-family:"Microsoft YaHei";padding:28px 36px 30px}
+h1{font-size:44px;color:#7cf2c8;letter-spacing:2px}
+.sub{font-size:16px;color:#8f94c0;margin:2px 0 10px}
+.center{display:inline-block;margin:4px 0 10px;padding:10px 28px;border:2px solid #7cf2c8;border-radius:30px;font-size:26px;color:#7cf2c8;background:#101c2a}
+.center small{font-size:15px;color:#8f94c0;margin-left:12px}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.branch{background:#10132a;border:1px solid #2a3160;border-radius:12px;padding:12px 16px 10px}
+.branch h3{font-size:22px;margin-bottom:5px;color:#e0a14a}
+.branch.g h3{color:#7cf2c8} .branch.p h3{color:#e08ad8}
+ul{list-style:none}
+li{font-size:15.5px;line-height:1.42;padding-left:14px;position:relative;color:#c9cdf2;margin:2px 0}
+li:before{content:'';position:absolute;left:0;top:10px;width:5px;height:5px;border-radius:3px;background:#4a5490}
+li.bad{color:#ff9a8a}
+li.bad:before{background:#ff6b5e}
+li.warn{color:#ffd27c}
+li.warn:before{background:#e0a14a}
+b{color:#f2f5ff}
+h2{font-size:26px;color:#ff8a6a;margin:18px 0 8px;border-left:5px solid #ff6b5e;padding-left:10px}
+.issues{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.issue{background:#1a1420;border:1px solid #5a2a2e;border-radius:9px;padding:9px 12px;font-size:15.5px;line-height:1.4}
+.issue b{color:#ff9a8a}
+.issue .lv{display:inline-block;font-size:12px;padding:1px 7px;border-radius:5px;margin-right:6px;background:#3a1f24;color:#ffb0a0}
+.legend{font-size:14px;color:#8f94c0;margin-top:8px}
+footer{margin-top:12px;color:#8f94c0;font-size:14px;border-top:1px solid #2a3160;padding-top:8px}
+</style></head><body>
+<h1>汇界 The Intercept · 系统思维导图</h1>
+<div class="sub">当前版本 V0.28a（2D Canvas 原型）· 2026-12-23 · 红字 ⚠ = 不合理之处 · 橙字 = 可疑</div>
+<div class="center">汇界 V0.28a<br><small>单文件 game.js 3628 行 · 冒烟 62 OK · 高压 300+120 局 0 错</small></div>
+
+<div class="cols">
+ <div class="branch p"><h3>⚔ 战斗（玩家侧）</h3><ul>
+  <li><b>武器 19 把 + 空手</b>：8 旧 + 6 新（长剑/钉枪/十字弩/烈焰战斧/蓄能长弓/<b>电磁炮</b>）+ 5 特殊（撞击盾/地雷匣/风压炮/回旋刃/钩索枪）</li>
+  <li><b>蓄力</b> 9 把：狙击/法杖/榴弹/锤/短刀/战斧/长弓/电磁炮/空手 → 按住减速，松手 1→2.5×</li>
+  <li><b>技能石</b>：5 基础（雷/火/链/冰/水）× 4 稀有度；同种升阶；10 种复合石（水+火=黑曜…）</li>
+  <li><b>大招</b>：32 套（8 武器×4 元素）+ 新武器各自绝招；充能 100 → 三选一强化 → F 释放</li>
+  <li><b>大招风格</b>：武断/技巧 = 最近 8 杀均距 ≤260px；满槽从 10+10 条池抽 3 选 1（永久叠）；重铸房可重随</li>
+  <li><b>汇能聚变 55</b>（普17/稀15/史14/传9）：祭坛三选一 · 20 能量刷新</li>
+  <li><b>升级</b> 4 选 1（7 属性）；<b>附魔石</b> 5 档 + 多词条 1/2/3/3+1/4+2（1 颗/局，附魔怪掉）</li>
+  <li class="bad">⚠ 音效 = 0 行代码（无枪声/命中声/BGM）</li>
+  <li class="warn">⚠ 描述不实：余震未实装、震击只减速、处决只小爆炸…</li>
+ </ul></div>
+
+ <div class="branch"><h3>👾 敌人</h3><ul>
+  <li><b>9 类</b>：暴徒 / 士兵 / 术士 / 刺客 / 重装 / 使魔 / 精英 / Boss「投影·你」 / 附魔怪</li>
+  <li><b>词条 10</b>（3 选 1 / 跳过，只普通怪）：狂怒/钢皮/暴虐/巨化/速射/脆化/慷慨/迟缓/易伤/失准</li>
+  <li><b>状态</b>：灼烧 / 中毒 / 减速 / 潜行丢失目标（头顶 ?）</li>
+  <li><b>行为</b>：直追 / 射击 / 召唤使魔 / 突进 / 限时逃跑（附魔怪 600HP 30s）</li>
+  <li><b>数值</b>：暴徒 36 · 精英 320 · Boss 800（0.85s 弹）/ 附魔怪 600</li>
+  <li class="bad">⚠ 无攻击前摇（telegraph）→ 读不懂敌人</li>
+  <li class="bad">⚠ 无寻路（直线追、易卡墙、可绕柱风筝）</li>
+  <li class="bad">⚠ 只有 1 个 Boss、1 种精英</li>
+ </ul></div>
+
+ <div class="branch g"><h3>🚪 流程（12 房 + 无尽）</h3><ul>
+  <li>第一街区(2波) → <b>第二街区(2波·大)</b> → 祭坛 → <b>第三街区(3波·大)</b> → 精英街区 → 宝箱房 → <b>陷阱街区(3波·大)</b> → 商店 → 重铸房 → 集结区 → 投影之间(Boss) → 撤离点</li>
+  <li><b>波次</b>：出生预警 1.5s → 刷怪 → 清完 → 1.2s 下一波 → 清房</li>
+  <li><b>房间选择</b>：普通战斗房清房后 3 选 1（只向前 1~3）</li>
+  <li><b>地形</b>：墙 / 掩体（木箱 40HP、油桶 30HP 爆炸）/ 草丛（潜行 +1.5HP/s）/ 尖刺 / 深渊即死 / 机关符文箱 1→2→3→隐藏门</li>
+  <li><b>计时</b>：≤35s 快通奖励 / 30s 起侵蚀 / 60s 加速（层数到 10）</li>
+  <li><b>无尽</b>：基础房后 endlessWave++（4 波祭坛 / 5 波精英 / 10 波 Boss）</li>
+  <li><b>大地图</b>：3 个 2400×1360 房间 + 镜头跟随（无小地图）</li>
+  <li class="bad">⚠ 大地图很空：跑路多、打架少、找最后一只怪迷路</li>
+  <li class="warn">⚠ 波次 2~3 + 1.5s 等待 → 节奏拖</li>
+ </ul></div>
+
+ <div class="branch p"><h3>🌱 成长</h3><ul>
+  <li><b>局内</b>：能量 / XP 等级 / 汇能聚变 / 武器 / 技能石 / 附魔石 / 大招强化</li>
+  <li><b>局外</b>：稳定度 · 天赋树 30（3 线 × 10）· 永久等级（XP→Lv，每级 +1HP +1% 伤害）</li>
+  <li><b>存档</b>：localStorage['hujie_save'] = {stability, talents, xp, level}</li>
+  <li><b>奖励闭环</b>：击杀→能量+XP；清房→武器（每房≤1）+ 通关→稳定度</li>
+  <li><b>死亡/通关</b>：稳定度按房间折算；天赋逐层解锁 cost=层×3</li>
+  <li class="bad">⚠ 7 种资源/成长系统同时存在 → 认知过载</li>
+  <li class="bad">⚠ 局外成长慢（3~10 稳定度/局，天赋 30 个）</li>
+  <li class="warn">⚠ 一局只有 ~5 次升级 + 1 次祭坛 + 1 颗附魔石</li>
+ </ul></div>
+
+ <div class="branch"><h3>🎨 表现（美术/UI）</h3><ul>
+  <li><b>ComfyUI 11 张</b>：8 角色透明立绘（512²）+ 主菜单背景 + 2 场景底图</li>
+  <li><b>动画</b>：攻击前冲放大 / 敌人出手放大 / 蓄力金环 / 伤害数字 / 屏震 / 粒子</li>
+  <li><b>HUD</b>：血条、能量、Lv、房间、波次、击杀、计时、侵蚀、大招%+风格</li>
+  <li><b>菜单</b>：开始游戏 → 普通/无尽；天赋；模式选项</li>
+  <li class="bad">⚠ HUD 一行 200+ 字（大招说明/强化名全挤在底部）</li>
+  <li class="bad">⚠ 美术风格不统一：Q 版暴徒 vs 写实重装；正立绘贴 45° 俯视地板（透视错位、不翻转）</li>
+  <li class="bad">⚠ 攻击只是 12% 缩放脉冲，没有帧动画</li>
+  <li class="warn">⚠ 触控 UI 小屏字很小</li>
+ </ul></div>
+
+ <div class="branch g"><h3>🧪 工程 / 测试</h3><ul>
+  <li><b>单文件</b> game.js ~3628 行 + index.html + style.css</li>
+  <li><b>冒烟</b> 62 OK（含 CHARGE/AFFIX_TRANSITION/BIGMAP_CAMERA…）</li>
+  <li><b>高压</b> dev_stress_test 300 局随机 fuzz；dev_stress2 120 局全流程（含无尽 50 波）</li>
+  <li><b>审计</b> 审计日志 V0.20→V0.28a；需求记录；备份 V0.23</li>
+  <li><b>美术脚本</b> 生图工作流 + assets/_work（已 gitignore）</li>
+  <li><b>工具</b> _shot.html 截图；_pdf.html 改进一图</li>
+  <li class="bad">⚠ 3600+ 行单文件，继续加东西维护风险大</li>
+  <li class="bad">⚠ 测试是 bot，不是真人；数值无真实玩家数据</li>
+ </ul></div>
+</div>
+
+<h2>不合理之处 Top 12（按严重度）</h2>
+<div class="issues">
+ <div class="issue"><span class="lv">致命</span><b>零音效</b>：全项目 Audio/音效 匹配 0 行——开枪、命中、爆炸、BGM 全静音，手感直接减半。</div>
+ <div class="issue"><span class="lv">高</span><b>系统过载</b>：聚变 55 + 大招强化 20 + 技能石 5×4 + 复合 10 + 附魔石 5 档 + 词条 10 + 天赋 30 → 新手一眼懵，HUD 200 字。</div>
+ <div class="issue"><span class="lv">高</span><b>美术风格割裂</b>：Q 版 / 写实混搭，正面立绘贴在 45° 俯视地板上，不翻转、无帧动画——像贴纸。</div>
+ <div class="issue"><span class="lv">高</span><b>敌人无前摇 + 无寻路</b>：看不清对方何时出手；直线追可绕柱风筝。</div>
+ <div class="issue"><span class="lv">高</span><b>大招强化描述≠实现</b>：余震未做、震击只减速、处决只是小爆炸、狙心无条件加伤——玩家会被骗。</div>
+ <div class="issue"><span class="lv">中</span><b>武断/技巧一次锁死</b>：最近 8 杀均距决定后整局不能改；近战/法杖被分到技巧时 4/10 强化无效。</div>
+ <div class="issue"><span class="lv">中</span><b>爽法未验证</b>：55 聚变里仍有大量纯数值/重复项；30 种“爽”的联动没被测过。</div>
+ <div class="issue"><span class="lv">中</span><b>节奏拖沓</b>：波次前等 1.5s、12 房、大地图空跑、无小地图/方向指引。</div>
+ <div class="issue"><span class="lv">中</span><b>数值是拍的</b>：Boss 800、侵蚀 30s、DPS 重排都只靠推算+脚本 bot，无真人试玩。</div>
+ <div class="issue"><span class="lv">中</span><b>无叙事/无目标</b>：三世界线、平行自己、投影·你——设定一个字没进游戏。</div>
+ <div class="issue"><span class="lv">中</span><b>局外成长慢</b>：一局 3~10 稳定度，30 个天赋逐层 ×3 递增，要刷很久。</div>
+ <div class="issue"><span class="lv">低</span><b>工程/可读性</b>：单文件 3600+ 行；触控小屏字太小；测试全靠 bot 与静态断言。</div>
+</div>
+<div class="legend">读图：青色框=玩家侧/成长；金色=敌人/流程；粉色=成长/艺术；⚠ 红=不合理；⚠ 橙=可疑。</div>
+<footer>汇界 The Intercept · V0.28a 系统思维导图 · 2026-12-23</footer>
+</body></html>

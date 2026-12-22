@@ -83,6 +83,7 @@ const els = {
   btnUlt: { addEventListener: noop },
   reforgePanel: { style: {}, querySelector: () => ({ innerHTML: '' }), addEventListener: noop },
   reforgeClose: { addEventListener: noop },
+  roomChoicePanel: { style: {}, querySelectorAll: () => [], querySelector: () => ({ textContent: '' }) },
 };
 let rafCb = null;
 let domReady = null;
@@ -599,7 +600,7 @@ console.log('RENDER_OK');
 // ===== P1 新功能 =====
 // 波次出生预警
 g.reset(); g.roomIdx = 0; g.spawnRoom();
-if (!g.wavePending || g.wavePending.markers.length === 0 || g.enemies.length !== 0) { console.error('FAIL: wave telegraph'); process.exit(1); }
+if (!g.wavePending || g.wavePending.markers.length === 0 || g.enemies.some(e => e.type !== 'enchanter')) { console.error('FAIL: wave telegraph'); process.exit(1); }
 g.wavePending.t = 0.02; g.update(0.03);
 if (g.enemies.length === 0) { console.error('FAIL: wave flush by timer'); process.exit(1); }
 console.log('TELEGRAPH_OK');
@@ -706,3 +707,34 @@ Math.random = origRandom;
 const healCount = g.pickups.filter(k => k.kind === 'heal').length;
 if (healCount !== 2) { console.error('FAIL: heal cap got ' + healCount); process.exit(1); }
 console.log('HEAL_CAP_OK ' + healCount);
+
+// ===== 技能石稀有度 + 合成 / 房间选择 / 机关门 =====
+g.reset();
+g.player.stones.pistol = 'fire';
+g.attachStone('pistol', { id: 'water', r: 0, parts: ['water'] });
+if (!g.player.stones.pistol || g.player.stones.pistol.id !== 'obsidian') { console.error('FAIL: stone combo'); process.exit(1); }
+g.attachStone('pistol', { id: 'obsidian', r: 0, parts: ['fire','water'] });
+if (g.player.stones.pistol.r !== 1) { console.error('FAIL: stone rarity up'); process.exit(1); }
+console.log('STONE_FUSE_OK ' + g.stoneLabel(g.player.stones.pistol));
+
+// 房间选择
+g.reset(); g.roomIdx = 0; g.spawnRoom(); g.flushWave(); g.enemies = []; g.checkRoomState(1.5); g.flushWave(); g.enemies = []; g.checkRoomState(0.1);
+if (g.roomState !== 'clear') { console.error('FAIL: room choice setup'); process.exit(1); }
+g.player.x = 1175; g.player.y = 340; g.updatePlayer(0.016);
+if (g.state !== 'roomChoice' || g.roomOptions.length !== 3) { console.error('FAIL: room choice open ' + g.state); process.exit(1); }
+const chosen = g.roomOptions[0];
+g.chooseRoomOption(0);
+if (g.state !== 'transition' || g.roomIdx !== chosen - 1) { console.error('FAIL: room choice pick'); process.exit(1); }
+console.log('ROOM_CHOICE_OK -> ' + chosen);
+
+// 机关箱顺序 → 隐藏门
+g.reset(); g.terrain = { walls: [], covers: [{ x: 400, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 1 }, { x: 500, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 2 }, { x: 600, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 3 }], bushes: [], pits: [], spikes: [] };
+g.runeProgress = 0; g.sealSolved = false; g.secretDoor = null;
+g.damageProp(g.terrain.covers[1], 99);
+if (g.runeProgress !== 0) { console.error('FAIL: rune wrong order'); process.exit(1); }
+g.terrain.covers = [{ x: 400, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 1 }, { x: 500, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 2 }, { x: 600, y: 200, w: 30, h: 30, kind: 'rune', hp: 16, maxHp: 16, order: 3 }];
+g.runeProgress = 0; g.sealSolved = false; g.secretDoor = null;
+const r1 = g.terrain.covers[0], r2 = g.terrain.covers[1], r3 = g.terrain.covers[2];
+g.damageProp(r1, 99); g.damageProp(r2, 99); g.damageProp(r3, 99);
+if (!g.sealSolved || !g.secretDoor) { console.error('FAIL: rune solve'); process.exit(1); }
+console.log('RUNE_OK');

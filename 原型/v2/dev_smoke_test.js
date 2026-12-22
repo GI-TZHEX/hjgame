@@ -297,4 +297,18 @@ must(g.bullets.filter(b => b.boomerang).length === 0, 'boomerang returned');
 g.player.energy = 100; g.castUlt();
 must(g.bullets.filter(b => b.boomerang).length > 0, 'boomerang ult');
 console.log('BOOMERANG_OK hits=' + hitCount + ' dmg=' + (99999 - bm.hp));
+// ---------- 每日挑战：同日期同刷怪位置 / 同选项 ----------
+g.startRun('fist', true);
+must(g.daily === true && g.dailyKey.length >= 8, 'daily flag');
+const ds1 = g.spawns.map(s => Math.round(s.x) + ',' + Math.round(s.y)).join('|');
+g.spawns = []; g.enemies = []; g.update(0.7);
+const dopt1 = g.choices.join(',');
+g.startRun('fist', true);
+const ds2 = g.spawns.map(s => Math.round(s.x) + ',' + Math.round(s.y)).join('|');
+must(ds1 === ds2, 'daily spawns equal');
+g.spawns = []; g.enemies = []; g.update(0.7);
+const dopt2 = g.choices.join(',');
+must(dopt1 === dopt2, 'daily choices equal ' + dopt1 + ' vs ' + dopt2);
+g.startRun('fist'); must(g.daily === false && g.dailyKey === '', 'normal not daily');
+console.log('DAILY_OK ' + dopt1 + ' spawns=' + ds1.split('|').length);
 console.log('ALL_V2_OK');

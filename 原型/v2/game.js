@@ -9,6 +9,8 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const dist2 = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; };
   const $ = id => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+  const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const mulberry32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const SAVE_KEY = 'hujie_v2_save';
   const WLV_MAX = 5;
 
@@ -201,6 +203,9 @@
       }).join('');
       const sf = (this.save.fusions || []).length;
       const meta = this.save.best ? `最高波次 <b>${this.save.best}</b>　·　聚变图鉴 <b>${sf}/${D.fusions.length}</b>　·　余烬 <b>${this.save.embers || 0}</b>` : '第一次踏入 —— 每一局都是新的自己';
+      const dk = this.todayKey();
+      const dBest = (this.save.daily && this.save.daily[dk]) || 0;
+      const dailyLine = dBest ? `今日挑战 ${dk} · 最佳 <b>${dBest}</b> 波` : `今日挑战 ${dk} · 同一套选项与刷怪，和大家比一比`;
       sc.innerHTML = `
         <div class="titleWrap">
           <img class="titlePortrait" src="../assets/q/portrait_hero.png" alt="">
@@ -210,8 +215,9 @@
             <p class="tag">血线之上，命悬一线。</p>
             <p class="blurb">擦弹、极限闪避、蓄力一击——把死局走成捷径。<br>聚变不设上限：赤手一拳、万剑归宗、魔法弹幕，全由你这一局的抉择拼出来。</p>
             <div class="wsel">${btns}</div>
-            <div class="titleBtns"><button id="startRunBtn" class="primary">踏入汇界</button><button id="helpBtn" class="ghostBtn">玩法说明</button></div>
+            <div class="titleBtns"><button id="startRunBtn" class="primary">踏入汇界</button><button id="dailyBtn" class="ghostBtn">今日挑战</button><button id="helpBtn" class="ghostBtn">玩法说明</button></div>
             <div class="meta">${meta}</div>
+            <div class="meta">${dailyLine}</div>
             <div class="fusionDex">${D.fusions.map(f => {
               const got = (this.save.fusions || []).includes(f.id);
               if (got) return `<span class="fchip got" title="条件：${f.need.map(x => this.upById[x].name).join(' + ')}　—　${f.desc}">${f.name}</span>`;
@@ -229,6 +235,8 @@
       if (sb) sb.addEventListener('click', () => this.startRun(this.menuWeapon));
       const hb = sc.querySelector('#helpBtn');
       if (hb) hb.addEventListener('click', () => this.showHelp());
+      const db = sc.querySelector('#dailyBtn');
+      if (db) db.addEventListener('click', () => this.startRun(this.menuWeapon, true));
     }
 
     showHelp() {
@@ -251,9 +259,18 @@
       if (bk) bk.addEventListener('click', () => this.showTitle());
     }
 
-    startRun(wid) {
+    todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    drnd() { return this._drng ? this._drng() : Math.random(); }
+
+    startRun(wid, daily) {
       if (!D.weapons[wid]) wid = 'fist';
       this.wid = wid;
+      this.daily = !!daily;
+      this.dailyKey = this.daily ? this.todayKey() : '';
+      this._drng = this.daily ? mulberry32(hashStr('hj-v2-daily-' + this.dailyKey)) : null;
       this.player = {
         x: W / 2, y: H * 0.64, r: D.player.r, hp: 100, maxHp: 100, threads: 1, energy: 0, shield: 0,
         face: -Math.PI / 2, invulnT: 0.8, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
@@ -334,7 +351,7 @@
     /* ---------------- 波次 / 敌人 ---------------- */
     randSpawnPos() {
       for (let k = 0; k < 80; k++) {
-        const x = rand(A.x + 70, A.x + A.w - 70), y = rand(A.y + 58, A.y + A.h - 58);
+        const x = A.x + 70 + this.drnd() * (A.w - 140), y = A.y + 58 + this.drnd() * (A.h - 116);
         if (Math.hypot(x - this.player.x, y - this.player.y) < 250) continue;
         if (this.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 56)) continue;
         return { x, y };
@@ -419,8 +436,8 @@
       const p = this.player;
       const pool = D.upgrades.filter(u => !u.max || (p.up[u.id] || 0) < u.max).map(u => u.id);
       const out = [];
-      while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      if (p.wlv < WLV_MAX && Math.random() < 0.7) out[Math.floor(Math.random() * out.length)] = 'wlvup';
+      while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(this.drnd() * pool.length), 1)[0]);
+      if (p.wlv < WLV_MAX && this.drnd() < 0.7) out[Math.floor(this.drnd() * out.length)] = 'wlvup';
       this.choices = out;
     }
     showChoice() {
@@ -1114,6 +1131,10 @@
       this.save.best = Math.max(this.save.best || 0, this.waveIdx + 1);
       this.save.embers = (this.save.embers || 0) + this.waveIdx * 2 + (win ? 30 : 0);
       for (const f in this.fusions) if (Array.isArray(this.save.fusions) && !this.save.fusions.includes(f)) this.save.fusions.push(f);
+      if (this.daily && this.dailyKey) {
+        this.save.daily = this.save.daily || {};
+        if (!this.save.daily[this.dailyKey] || this.save.daily[this.dailyKey] < this.waveIdx + 1) this.save.daily[this.dailyKey] = this.waveIdx + 1;
+      }
       this.saveNow();
       this.showEnd(win);
     }
@@ -1137,7 +1158,7 @@
         <div class="endBtns"><button class="primary" id="againBtn">再入汇界</button><button class="ghostBtn" id="titleBtn">回到标题</button></div>
       </div>`;
       sc.classList.add('show');
-      const ag = sc.querySelector('#againBtn'); if (ag) ag.addEventListener('click', () => this.startRun(this.wid));
+      const ag = sc.querySelector('#againBtn'); if (ag) ag.addEventListener('click', () => this.startRun(this.wid, this.daily));
       const tb = sc.querySelector('#titleBtn'); if (tb) tb.addEventListener('click', () => { this.player = null; this.showTitle(); });
     }
 
@@ -1401,7 +1422,7 @@
       if (u.hpNum) u.hpNum.textContent = Math.ceil(p.hp) + ' / ' + p.maxHp;
       if (u.hpBox) u.hpBox.classList.toggle('edge', ratio < D.edgeFrac);
       if (u.threads) u.threads.textContent = p.threads > 0 ? '◆'.repeat(p.threads) : '—';
-      if (u.waveNum) u.waveNum.textContent = '第 ' + (this.waveIdx + 1) + ' / ' + D.waves.length + ' 波';
+      if (u.waveNum) u.waveNum.textContent = (this.daily ? '今日挑战 · ' : '') + '第 ' + (this.waveIdx + 1) + ' / ' + D.waves.length + ' 波';
       if (u.tip && this.state === 'play') {
         const tips = [
           '空格闪避：贴着子弹按 → 极限闪避（+能量 · 慢动作 · 必暴击）',

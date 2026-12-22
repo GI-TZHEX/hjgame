@@ -297,18 +297,108 @@ must(g.bullets.filter(b => b.boomerang).length === 0, 'boomerang returned');
 g.player.energy = 100; g.castUlt();
 must(g.bullets.filter(b => b.boomerang).length > 0, 'boomerang ult');
 console.log('BOOMERANG_OK hits=' + hitCount + ' dmg=' + (99999 - bm.hp));
-// ---------- 每日挑战：同日期同刷怪位置 / 同选项 ----------
+// ---------- 每日挑战：同日期同刷怪位置 / 同选项（允许不同站位） ----------
+function dailySig() { return g.spawns.map(s => Math.round(s.x) + ',' + Math.round(s.y)).join('|'); }
 g.startRun('fist', true);
 must(g.daily === true && g.dailyKey.length >= 8, 'daily flag');
-const ds1 = g.spawns.map(s => Math.round(s.x) + ',' + Math.round(s.y)).join('|');
+const ds1 = dailySig();
 g.spawns = []; g.enemies = []; g.update(0.7);
 const dopt1 = g.choices.join(',');
-g.startRun('fist', true);
-const ds2 = g.spawns.map(s => Math.round(s.x) + ',' + Math.round(s.y)).join('|');
-must(ds1 === ds2, 'daily spawns equal');
+g.chooseCard('wlvup');
+const ds1b = dailySig();
 g.spawns = []; g.enemies = []; g.update(0.7);
-const dopt2 = g.choices.join(',');
-must(dopt1 === dopt2, 'daily choices equal ' + dopt1 + ' vs ' + dopt2);
+const dopt1b = g.choices.join(',');
+
+g.startRun('fist', true);
+must(dailySig() === ds1, 'daily spawns equal');
+g.spawns = []; g.enemies = []; g.update(0.7);
+must(g.choices.join(',') === dopt1, 'daily choices equal');
+g.chooseCard('wlvup');
+must(dailySig() === ds1b, 'daily wave2 spawns equal');
+g.spawns = []; g.enemies = []; g.update(0.7);
+must(g.choices.join(',') === dopt1b, 'daily wave2 choices equal');
+
+// 换个站位选卡（QA 复现的污染路径）
+g.startRun('fist', true);
+g.player.x = 170; g.player.y = 610;
+must(dailySig() === ds1, 'daily spawns equal with moved player');
+g.spawns = []; g.enemies = []; g.update(0.7);
+must(g.choices.join(',') === dopt1, 'daily choices equal with moved player');
+g.chooseCard('wlvup');
+must(dailySig() === ds1b, 'daily wave2 spawns equal with moved player');
+g.spawns = []; g.enemies = []; g.update(0.7);
+must(g.choices.join(',') === dopt1b, 'daily wave2 choices equal with moved player');
+
 g.startRun('fist'); must(g.daily === false && g.dailyKey === '', 'normal not daily');
 console.log('DAILY_OK ' + dopt1 + ' spawns=' + ds1.split('|').length);
+// ---------- 跳过选卡：+20 生命并进入下一波 ----------
+g.startRun('fist'); g.spawns = []; g.enemies = []; g.update(0.7);
+must(g.state === 'choice', 'choice before skip');
+g.player.hp = 50; g.skipChoice();
+must(g.player.hp === 70, 'skip heal ' + g.player.hp);
+must(g.state === 'play' && g.waveIdx === 1, 'skip next wave');
+console.log('SKIP_CHOICE_OK');
+// ================= QA 回归（2026-12-23） =================
+// 1) 刻印叠加生效
+g.startRun('fist'); g.spawns = []; g.enemies = [];
+g.player.up.power = 3; g.calc();
+must(Math.abs(g.st.dmg - 1.75) < 1e-9, 'stack power ' + g.st.dmg);
+g.player.up = { crit: 3 }; g.calc();
+must(Math.abs(g.st.crit - 0.45) < 1e-9, 'stack crit ' + g.st.crit);
+g.player.up = { boil: 2 }; g.player.hp = 10; g.calc();
+must(Math.abs(g.st.dmg - 1.6) < 1e-9, 'stack boil ' + g.st.dmg);
+// 2) 血怒只有选了才生效
+g.player.up = {}; g.player.bloodrageT = 4; g.calc();
+must(Math.abs(g.st.dmg - 1) < 1e-9, 'bloodrage gate ' + g.st.dmg);
+g.player.up = { bloodrage: 1 }; g.calc();
+must(g.st.dmg >= 1.35, 'bloodrage owned ' + g.st.dmg);
+// 3) 轻点右键不能绕过冷却（QA 阻断 #2）
+g.startRun('gun'); g.spawns = []; g.enemies = []; g.keys.clear();
+const gd = g.spawnEnemy('chaser', g.player.x + 200, g.player.y); gd.hp = 999999; gd.maxHp = 999999; gd.stunT = 999; gd.speed = 0;
+g.mouse.x = gd.x; g.mouse.y = gd.y; g.mouse.down = false;
+let releases = 0; const origRH = g.releaseHeavy.bind(g);
+g.releaseHeavy = function (cf) { releases++; return origRH(cf); };
+for (let i = 0; i < 180; i++) { g.mouse.right = (i % 3 !== 2); g.updatePlayer(0.016); }
+must(releases === 0, 'tap spam releases=' + releases);
+g.mouse.right = true; for (let i = 0; i < 30; i++) g.updatePlayer(0.016);
+g.mouse.right = false; g.updatePlayer(0.016);
+must(releases === 1, 'charged release count=' + releases);
+must(g.player.atkCd > 0, 'heavy sets atkCd');
+g.releaseHeavy = origRH;
+// 4) 残响期间不回能（QA #4）
+g.startRun('fist'); g.spawns = []; g.enemies = [];
+for (let i = 0; i < 5; i++) g.spawnEnemy('chaser', g.player.x + 40 + i * 20, g.player.y);
+g.player.energy = 100; g.castUlt();
+for (let i = 0; i < 30; i++) g.update(0.016);
+must(g.player.energy < 60, 'ult lock energy=' + g.player.energy);
+// 5) 星刃重击贴脸能中（QA #6）
+g.startRun('blade'); g.spawns = []; g.enemies = []; g.keys.clear();
+const bmh = g.spawnEnemy('chaser', g.player.x + 60, g.player.y); bmh.hp = 9999; bmh.maxHp = 9999; bmh.stunT = 999; bmh.speed = 0;
+g.mouse.x = g.player.x + 100; g.mouse.y = g.player.y; g.updatePlayer(0.001);
+g.releaseHeavy(1);
+must(bmh.hp < 9999, 'blade heavy close hit hp=' + bmh.hp);
+// 6) 重击爆炸字段生效（QA #7）
+g.startRun('gun'); g.spawns = []; g.enemies = [];
+const ex = g.spawnEnemy('chaser', 600, 360); ex.hp = 99999; ex.maxHp = 99999;
+const exb = g.spawnBullet({ x: ex.x, y: ex.y, vx: 0, vy: 0, dmg: 10, explode: 50, tier: 0, split: 0 });
+g.bulletHit(exb, ex);
+must(99999 - ex.hp >= 55, 'explode applied dmg=' + (99999 - ex.hp));
+// 7) 源器淬炼冷却生效（QA 中项）
+g.startRun('gun'); g.spawns = []; g.enemies = []; g.player.wlv = 1; g.calc();
+g.mouse.x = g.player.x + 100; g.mouse.y = g.player.y; g.updatePlayer(0.001); g.basicAttack();
+const cd1 = g.player.atkCd; g.player.atkCd = 0; g.player.wlv = 5; g.calc(); g.basicAttack();
+must(g.player.atkCd < cd1 * 0.85, 'wlv cooldown cd1=' + cd1.toFixed(3) + ' cd5=' + g.player.atkCd.toFixed(3));
+console.log('QA_FIX_OK');
+// ---------- 一拳超人 实战可达版：6 次选择 + 极限闪避必暴击 → 秒精英 ----------
+g.startRun('fist'); g.spawns = []; g.enemies = [];
+{
+  const p = g.player;
+  p.wlv = 3; p.up = { power: 2, boil: 1, bloodrage: 1, glass: 1 };
+  g.recalcFusions(false); p.bloodrageT = 4; p.hp = 20; p.critReady = true; g.calc();
+  const el2 = g.spawnEnemy('elite', p.x + 50, p.y);
+  g.mouse.x = p.x + 100; g.mouse.y = p.y; g.updatePlayer(0.001);
+  const b2 = el2.hp; g.releaseHeavy(1);
+  must(el2.dead === true, 'realistic one punch elite hp=' + el2.hp);
+  console.log('ONE_PUNCH_REAL_OK dmg=' + Math.round(b2 - el2.hp));
+}
 console.log('ALL_V2_OK');

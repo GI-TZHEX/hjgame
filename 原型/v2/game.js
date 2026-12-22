@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
+﻿/* 汇界 · 逆命 v2.0 —— 游戏逻辑（推倒重做）
  * 设计：血线蹦迪（险境/命线/不暴毙） + 技巧（擦弹/极限闪避/蓄力） + 无限聚变（刻印/自动聚变/源器淬炼/残响）
  */
 (() => {
@@ -87,7 +87,7 @@
         if (e.button === 2) this.mouse.right = false;
       });
       this.cv.addEventListener('contextmenu', e => e.preventDefault());
-      window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; if (this.state === 'play') this.paused = true; });
+      window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; if (this.player) { this.player.charging = false; this.player.chargeT = 0; } if (this.state === 'play') this.paused = true; });
     }
 
     /* ---------------- 触屏：左侧浮动摇杆 + 右下按钮（自动瞄准） ---------------- */
@@ -141,6 +141,7 @@
       bindBtn('tbDash', () => this.tryDash());
       bindBtn('tbUlt', () => this.castUlt());
       bindBtn('tbBurn', () => this.burnBlood());
+      bindBtn('tbPause', () => { this.paused = !this.paused; });
     }
 
     /* ---------------- 音效（WebAudio 合成，无素材） ---------------- */
@@ -264,6 +265,7 @@
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
     drnd() { return this._drng ? this._drng() : Math.random(); }
+    srnd() { return this._srng ? this._srng() : Math.random(); }
 
     startRun(wid, daily) {
       if (!D.weapons[wid]) wid = 'fist';
@@ -271,6 +273,7 @@
       this.daily = !!daily;
       this.dailyKey = this.daily ? this.todayKey() : '';
       this._drng = this.daily ? mulberry32(hashStr('hj-v2-daily-' + this.dailyKey)) : null;
+      this._srng = this.daily ? mulberry32(hashStr('hj-v2-spawn-' + this.dailyKey)) : null;
       this.player = {
         x: W / 2, y: H * 0.64, r: D.player.r, hp: 100, maxHp: 100, threads: 1, energy: 0, shield: 0,
         face: -Math.PI / 2, invulnT: 0.8, dashT: 0, dashCd: 0, dashX: 0, dashY: 0,
@@ -282,7 +285,7 @@
       this.kills = 0; this.dealt = 0; this.time = 0; this.waveIdx = 0; this.waveActive = false; this.clearT = 0;
       this.fusions = {}; this.slowT = 0; this.hitStop = 0; this.shake = 0; this.flash = 0; this.hurtFlash = 0;
       this.bannerText = ''; this.bannerT = 0; this.bannerColor = '#7cf2c8';
-      this.victoryT = 0; this.won = false; this.paused = false; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
+      this.victoryT = 0; this.won = false; this.paused = false; this.ultLockT = 0; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
       if (this.touch) { this.touch.mx = 0; this.touch.my = 0; this.touch.id = null; }
       this.safe = null; this.collapseT = 0;
       this.waveName = D.waves[0].name;
@@ -301,13 +304,14 @@
       const s = { dmg: 1, rate: 1, crit: 0, critMul: 2, shots: 0, pierce: 0, bounce: 0, homing: 0, split: 0, explode: 0, arc: 0, burn: 0, frost: 0, leech: 0, boil: 0, frenzy: 0, dashCd: 0, dashIframe: 0, graze: 0, energy: 0, ult: 0, taken: 0, feast: 0, bloodrage: 0, magnet: 0 };
       for (const id in p.up) {
         const def = this.upById[id]; if (!def) continue;
+        const n = p.up[id] || 0; if (n <= 0) continue;
         const fx = def.fx;
-        for (const k in fx) { if (k === 'thread' || k === 'maxHp') continue; s[k] = (s[k] || 0) + fx[k]; }
+        for (const k in fx) { if (k === 'thread' || k === 'maxHp') continue; s[k] = (s[k] || 0) + fx[k] * n; }
       }
       const f = this.fusions || {};
       s.edge = p.hp / p.maxHp < D.edgeFrac || (p.boilT || 0) > 0;
       if (s.edge) { s.dmg += s.boil; s.rate += s.frenzy; if (f.bloodmoon) { s.dmg += 0.2; s.rate += 0.2; } }
-      if (p.bloodrageT > 0) s.dmg += 0.35;
+      if (p.bloodrageT > 0 && (p.up.bloodrage || 0) > 0) s.dmg += 0.35;
       if (p.aegisT > 0) s.dmg += 0.5;
       if (f.wind && p.windT > 0) s.rate += 0.4;
       if (f.vampire) s.leech *= 2;
@@ -335,6 +339,7 @@
     }
     addEnergy(v) {
       const p = this.player; if (!p || this.state !== 'play') return;
+      if ((this.ultLockT || 0) > 0) return;
       const st = this.st || {};
       p.energy = Math.min(100, p.energy + v * (1 + (st.energy || 0)) * (st.edge ? 1.25 : 1));
     }
@@ -350,13 +355,26 @@
 
     /* ---------------- 波次 / 敌人 ---------------- */
     randSpawnPos() {
-      for (let k = 0; k < 80; k++) {
-        const x = A.x + 70 + this.drnd() * (A.w - 140), y = A.y + 58 + this.drnd() * (A.h - 116);
-        if (Math.hypot(x - this.player.x, y - this.player.y) < 250) continue;
+      const cx = A.x + A.w / 2, cy = A.y + A.h / 2;
+      if (!this.daily) {
+        for (let k = 0; k < 80; k++) {
+          const x = A.x + 70 + Math.random() * (A.w - 140), y = A.y + 58 + Math.random() * (A.h - 116);
+          if (Math.hypot(x - this.player.x, y - this.player.y) < 250) continue;
+          if (this.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 56)) continue;
+          return { x, y };
+        }
+        return { x: A.x + 110, y: A.y + 110 };
+      }
+      // 每日挑战：独立 srng 的环形刷怪（与玩家站位无关 → 同一天同刷怪）
+      for (let k = 0; k < 40; k++) {
+        const ang = this.srnd() * TAU;
+        const rx = 360 + this.srnd() * 150, ry = 190 + this.srnd() * 90;
+        const x = clamp(cx + Math.cos(ang) * rx, A.x + 70, A.x + A.w - 70);
+        const y = clamp(cy + Math.sin(ang) * ry, A.y + 58, A.y + A.h - 58);
         if (this.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 56)) continue;
         return { x, y };
       }
-      return { x: A.x + 110, y: A.y + 110 };
+      return { x: cx, y: cy - 180 };
     }
     startWave(i) {
       this.waveIdx = i;
@@ -591,12 +609,13 @@
       // 蓄力 / 普通攻击
       const w = D.weapons[this.wid];
       if (this.mouse.right) {
-        if (!p.charging) { p.charging = true; p.chargeT = 0; }
-        p.chargeT = Math.min(w.chargeMax, p.chargeT + dt);
+        if (!p.charging && p.atkCd <= 0) { p.charging = true; p.chargeT = 0; }
+        if (p.charging) p.chargeT = Math.min(w.chargeMax, p.chargeT + dt);
       } else if (p.charging) {
         p.charging = false;
-        this.releaseHeavy(p.chargeT / w.chargeMax);
+        const hcf = p.chargeT / w.chargeMax;
         p.chargeT = 0;
+        if (hcf >= 0.25) this.releaseHeavy(hcf);   // 轻点（<25% 蓄力）视为取消，防止连点重击
       }
       if (!p.charging && this.mouse.down && p.atkCd <= 0 && p.dashT <= 0) this.basicAttack();
       this.checkGraze();
@@ -608,21 +627,22 @@
       p.combo = (p.combo || 0) + 1;
       if (this.wid === 'fist') {
         const third = p.combo % 3 === 0;
-        p.atkCd = w.interval / rate;
+        p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
         this.doSwing(p.face, w.range + (third ? 12 : 0), w.arc, base * (third ? 1.8 : 1), { knock: third ? 70 : 8, color: w.color, big: third });
         if (st.shots) this.doSwing(p.face, w.range, w.arc, base * 0.5, { silent: true, color: '#b8fff0', knock: 0 });
         this.sfx(third ? 'heavy' : 'swing');
       } else if (this.wid === 'blade') {
-        p.atkCd = w.interval / rate;
+        p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
         const lunge = w.lunge * (1 + 0.1 * (p.wlv - 1));
-        p.x = clamp(p.x + Math.cos(p.face) * lunge, A.x + p.r + 4, A.x + A.w - p.r - 4);
-        p.y = clamp(p.y + Math.sin(p.face) * lunge, A.y + p.r + 4, A.y + A.h - p.r - 4);
-        this.doSwing(p.face, w.range, w.arc, base, { knock: 14, color: w.color });
-        if (st.shots) this.doSwing(p.face, w.range, w.arc, base * 0.5, { silent: true, color: '#ffd4f5', knock: 0 });
-        if (p.combo % 3 === 0) this.spawnBullet({ x: p.x, y: p.y, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 9, dmg: base * 0.75, pierce: 2 + (st.pierce || 0), color: w.color });
+        const ox = p.x, oy = p.y;
+        this.doSwing(p.face, w.range + lunge, w.arc, base, { knock: 14, color: w.color });
+        if (st.shots) this.doSwing(p.face, w.range + lunge, w.arc, base * 0.5, { silent: true, color: '#ffd4f5', knock: 0 });
+        if (p.combo % 3 === 0) this.spawnBullet({ x: ox, y: oy, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 9, dmg: base * 0.75, pierce: 2 + (st.pierce || 0), color: w.color });
+        p.x = clamp(ox + Math.cos(p.face) * lunge, A.x + p.r + 4, A.x + A.w - p.r - 4);
+        p.y = clamp(oy + Math.sin(p.face) * lunge, A.y + p.r + 4, A.y + A.h - p.r - 4);
         this.sfx('swing');
       } else if (this.wid === 'gun') {
-        p.atkCd = w.interval / rate;
+        p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
         const n = 1 + (st.shots || 0);
         for (let i = 0; i < n; i++) {
           const a = p.face + (i - (n - 1) / 2) * 0.085;
@@ -631,7 +651,7 @@
         this.shake = Math.max(this.shake, 0.8);
         this.sfx('shoot');
       } else if (this.wid === 'boomerang') {
-        p.atkCd = w.interval / rate;
+        p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
         const n = 1 + (st.shots || 0);
         for (let i = 0; i < n; i++) {
           const a = p.face + (i - (n - 1) / 2) * 0.22;
@@ -639,7 +659,7 @@
         }
         this.sfx('swing');
       } else {
-        p.atkCd = w.interval / rate;
+        p.atkCd = w.interval * (1 - 0.05 * (p.wlv - 1)) / rate;
         const n = 1 + (st.shots || 0);
         for (let i = 0; i < n; i++) {
           const a = p.face + (i - (n - 1) / 2) * 0.3;
@@ -652,25 +672,28 @@
       const p = this.player, st = this.st, w = D.weapons[this.wid];
       const base = w.dmg * (1 + 0.22 * (p.wlv - 1));
       cf = clamp(cf, 0, 1);
-      p.atkCd = w.interval * 1.1;
+      if (p.atkCd > 0) return;
+      p.atkCd = w.interval * 1.1 * (1 - 0.05 * (p.wlv - 1)) / Math.max(0.4, st.rate || 1);
       this.shake = Math.max(this.shake, 5 + cf * 8);
       this.hitStop = Math.max(this.hitStop, 0.045);
       this.sfx('heavy');
       if (this.wid === 'fist') {
-        this.doSwing(p.face, 150 + cf * 50, 1.9, base * (2.2 + cf * 4.5), { knock: 90, color: '#7cf2c8', big: true, silent: true });
+        this.doSwing(p.face, 150 + cf * 50, 1.9, base * (1.2 + cf * 5.5), { knock: 90, color: '#7cf2c8', big: true, silent: true });
         if (cf >= 0.85) this.aoe(p.x + Math.cos(p.face) * 50, p.y + Math.sin(p.face) * 50, 110, base * 3.5);
         this.flash = Math.max(this.flash, 0.22);
       } else if (this.wid === 'blade') {
+        // 先原地横扫 + 放剑气，再突进：贴脸也能斩中
         const dist = 150 + cf * 90;
-        p.x = clamp(p.x + Math.cos(p.face) * dist, A.x + p.r + 4, A.x + A.w - p.r - 4);
-        p.y = clamp(p.y + Math.sin(p.face) * dist, A.y + p.r + 4, A.y + A.h - p.r - 4);
-        this.doSwing(p.face, 150, 2.6, base * (2.0 + cf * 3.6), { knock: 40, color: '#e08ad8', big: true, silent: true });
-        for (let k = -1; k <= 1; k++) this.spawnBullet({ x: p.x, y: p.y, vx: Math.cos(p.face + k * 0.18) * 900, vy: Math.sin(p.face + k * 0.18) * 900, r: 12, dmg: base * (0.8 + cf * 1.5), pierce: 4, color: '#e08ad8' });
+        const ox = p.x, oy = p.y;
+        this.doSwing(p.face, 150, 2.6, base * (1.0 + cf * 4.6), { knock: 40, color: '#e08ad8', big: true, silent: true });
+        for (let k = -1; k <= 1; k++) this.spawnBullet({ x: ox, y: oy, vx: Math.cos(p.face + k * 0.18) * 900, vy: Math.sin(p.face + k * 0.18) * 900, r: 12, dmg: base * (0.8 + cf * 1.5), pierce: 4, color: '#e08ad8' });
+        p.x = clamp(ox + Math.cos(p.face) * dist, A.x + p.r + 4, A.x + A.w - p.r - 4);
+        p.y = clamp(oy + Math.sin(p.face) * dist, A.y + p.r + 4, A.y + A.h - p.r - 4);
       } else if (this.wid === 'gun') {
-        this.spawnBullet({ x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, vx: Math.cos(p.face) * 1100, vy: Math.sin(p.face) * 1100, r: 11, dmg: base * (3 + cf * 6), pierce: 99, explode: 25 + cf * 45, color: '#9ad8ff' });
+        this.spawnBullet({ x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, vx: Math.cos(p.face) * 1100, vy: Math.sin(p.face) * 1100, r: 11, dmg: base * (1.5 + cf * 4.5), pierce: 99, explode: 25 + cf * 45, color: '#9ad8ff' });
         this.shake = Math.max(this.shake, 10);
       } else if (this.wid === 'boomerang') {
-        this.spawnBullet({ x: p.x + Math.cos(p.face) * 22, y: p.y + Math.sin(p.face) * 22, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 22, dmg: base * (3 + cf * 4), pierce: 60, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.65, boomSpeed: 820, explode: 30 + cf * 30 + (st.explode || 0) });
+        this.spawnBullet({ x: p.x + Math.cos(p.face) * 22, y: p.y + Math.sin(p.face) * 22, vx: Math.cos(p.face) * 820, vy: Math.sin(p.face) * 820, r: 22, dmg: base * (1.8 + cf * 5.2), pierce: 60, homing: false, color: '#9be8ff', boomerang: true, boomOut: 0.65, boomSpeed: 820, explode: 30 + cf * 30 + (st.explode || 0) });
         this.shake = Math.max(this.shake, 8);
       } else {
         const targets = this.enemies.slice(0, 5);
@@ -678,7 +701,7 @@
           const t = targets[i];
           const tx = t ? t.x : clamp(p.x + rand(-180, 180), A.x + 50, A.x + A.w - 50);
           const ty = t ? t.y : clamp(p.y + rand(-100, 100), A.y + 50, A.y + A.h - 50);
-          this.teles.push({ x: tx, y: ty, r: 72, t: 0.55 + i * 0.09, dur: 0.55 + i * 0.09, dmg: 20 + cf * 22, friendly: true });
+          this.teles.push({ x: tx, y: ty, r: 72, t: 0.55 + i * 0.09, dur: 0.55 + i * 0.09, dmg: 12 + cf * 30, friendly: true });
         }
       }
     }
@@ -708,7 +731,7 @@
     }
     spawnBullet(o) {
       const st = this.st || {}, p = this.player;
-      const b = Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, r: 4, dmg: 10, t: 0, life: 2.6, pierce: st.pierce || 0, bounce: st.bounce || 0, homing: !!st.homing, explode: st.explode || 0, burn: st.burn || 0, frost: st.frost || 0, arc: st.arc || 0, split: st.split || 0, tier: 0, speed: 0, lastHit: null, grazed: false, color: '#7cf2c8' }, o);
+      const b = Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, r: 4, dmg: 10, t: 0, life: 2.6, pierce: st.pierce || 0, bounce: st.bounce || 0, homing: !!st.homing, explode: 0, burn: st.burn || 0, frost: st.frost || 0, arc: st.arc || 0, split: st.split || 0, tier: 0, speed: 0, lastHit: null, grazed: false, color: '#7cf2c8' }, o);
       this.bullets.push(b);
       return b;
     }
@@ -774,7 +797,7 @@
       dmg = Math.max(1, Math.round(dmg));
       e.hp -= dmg; e.hurtT = 0.12;
       this.dealt += dmg;
-      this.addEnergy(dmg * 0.12);
+      this.addEnergy(dmg * 0.14);
       if (st.leech) this.heal(dmg * st.leech);
       this.floats.push({ x: e.x + rand(-8, 8), y: e.y - e.r - 10, vy: -46, life: 0.55, max: 0.55, text: String(dmg) + (crit ? '!' : ''), color: crit ? '#ffd27c' : '#f2f5ff', size: crit ? 22 : 15 });
       if (!o.aoe) {
@@ -785,9 +808,10 @@
         }
         if (st.burn) { e.burnT = Math.max(e.burnT || 0, 2); e.burnDps = Math.max(e.burnDps || 0, 4 * st.burn); }
         if (st.frost) {
-          e.slowT = Math.max(e.slowT || 0, 1.4); e.slowF = Math.max(e.slowF || 0, 0.35);
+          const need = st.frost >= 2 ? 2 : 3;
+          e.slowT = Math.max(e.slowT || 0, 1.4 + 0.2 * (st.frost - 1)); e.slowF = Math.max(e.slowF || 0, 0.35 + 0.05 * (st.frost - 1));
           e.frostN = (e.frostN || 0) + 1;
-          if (e.frostN >= 3 && !(e.stunT > 0)) { e.frostN = 0; e.stunT = 0.85; this.floats.push({ x: e.x, y: e.y - e.r - 26, vy: -30, life: 0.6, max: 0.6, text: '冻结', color: '#bfe9ff', size: 14 }); this.sfx('freeze'); }
+          if (e.frostN >= need && !(e.stunT > 0)) { e.frostN = 0; e.stunT = 0.85 + 0.15 * (st.frost - 1); this.floats.push({ x: e.x, y: e.y - e.r - 26, vy: -30, life: 0.6, max: 0.6, text: '冻结', color: '#bfe9ff', size: 14 }); this.sfx('freeze'); }
         }
         if (st.arc) {
           p.hitN = (p.hitN || 0) + 1;
@@ -800,6 +824,7 @@
     }
     bulletHit(b, e) {
       this.dealDamage(e, b.dmg, {});
+      if (b.explode) this.aoe(b.x, b.y, 60, b.explode);
       if (b.split && b.tier === 0) {
         for (let k = 0; k < 2; k++) {
           const a = rand(0, TAU);
@@ -839,7 +864,7 @@
       if (st.feast) this.heal(st.feast);
       if (this.fusions && this.fusions.detonate && e.burnT > 0) this.aoe(e.x, e.y, 60, 22);
       if (this.fusions && this.fusions.iceburst && (e.stunT > 0 || e.frostN >= 3)) this.aoe(e.x, e.y, 70, 24);
-      if (Math.random() < 0.05) this.pickups.push({ kind: 'heal', x: e.x, y: e.y, r: 9, heal: 7, t: 0 });
+      if (Math.random() < 0.07) this.pickups.push({ kind: 'heal', x: e.x, y: e.y, r: 9, heal: 7, t: 0 });
       for (let k = 0; k < 6; k++) this.parts.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), vx: rand(-70, 70), vy: rand(-80, 20), life: 0.4, max: 0.4, color: e.color, r: rand(1.5, 3.5) });
       if (e.type === 'boss') {
         this.victoryT = 1.5;
@@ -892,7 +917,7 @@
     /* ---------------- 敌人 ---------------- */
     updateEnemies(dt) {
       const p = this.player;
-      if (!this._enrageDone && (this.waveTime || 0) > 18 && this.enemies.length) {
+      if (!this._enrageDone && (this.waveTime || 0) > 22 && this.enemies.length) {
         this._enrageDone = true;
         for (const e of this.enemies) e.speed *= 1.3;
         this.banner('敌意沸腾 · 加速', '#ff8a6a');
@@ -1088,7 +1113,8 @@
       const st = this.st;
       const gain = 1 + (st.ult || 0);
       p.energy = 0;
-      p.invulnT = Math.max(p.invulnT, 1.2 + 0.4 * (st.ult || 0));
+      this.ultLockT = 1.2;   // 残响期间不回能，防止 F 连发
+      p.invulnT = Math.max(p.invulnT, 1.2 + 0.4 * (p.up.ult || 0));
       this.ebullets.length = 0;
       this.shake = 14; this.flash = 0.45; this.hitStop = 0.05;
       this.ults++;
@@ -1182,6 +1208,7 @@
       const dt = raw * (this.slowT > 0 ? 0.35 : 1);
       this.time += dt;
       this.waveTime = (this.waveTime || 0) + dt;
+      this.ultLockT = Math.max(0, (this.ultLockT || 0) - dt);
       this.shake = Math.max(0, this.shake - raw * 26);
       this.flash = Math.max(0, this.flash - raw * 2.6);
       this.hurtFlash = Math.max(0, this.hurtFlash - raw * 2.6);
@@ -1199,7 +1226,7 @@
         const s = this.safe, pp = this.player;
         if (pp.x < s.x || pp.x > s.x + s.w || pp.y < s.y || pp.y > s.y + s.h) {
           this.collapseT += dt;
-          if (this.collapseT > 0.5) { this.collapseT = 0; this.hurt(9); this.floats.push({ x: pp.x, y: pp.y - 30, vy: -36, life: .5, max: .5, text: '坍缩', color: '#ff8a6a', size: 13 }); }
+          if (this.collapseT > 0.5) { this.collapseT = 0; this.hurt(7); this.floats.push({ x: pp.x, y: pp.y - 30, vy: -36, life: .5, max: .5, text: '坍缩', color: '#ff8a6a', size: 13 }); }
         } else this.collapseT = 0;
       }
       this.checkWave(dt);

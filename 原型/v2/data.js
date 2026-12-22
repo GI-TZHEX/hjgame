@@ -1,4 +1,4 @@
-/* 汇界 · 逆命 v2.0 —— 数据定义
+﻿/* 汇界 · 逆命 v2.0 —— 数据定义
  * 设计核心：血线蹦迪 + 技巧(擦弹/极限闪避/蓄力) + 无限聚变
  */
 const D = {
@@ -23,7 +23,7 @@ const D = {
       tag: '远程 · 连射', skill: '高速连射 · 过载弹', heavy: '过载弹', ult: '弹幕',
       desc: '按住左键高速连射。右键蓄力「过载弹」：穿透一切并爆炸。' },
     staff: { name: '星杖', kind: 'ranged', color: '#ffd27c',
-      interval: 0.40, dmg: 20, speed: 380, r: 7, homing: true, chargeMax: 0.7,
+      interval: 0.40, dmg: 22, speed: 380, r: 7, homing: true, chargeMax: 0.7,
       tag: '远程 · 追踪', skill: '追踪星弹 · 陨星', heavy: '陨星', ult: '星陨',
       desc: '放出自动追踪的星弹。右键蓄力「陨星」：召唤 5 枚星陨轰炸。' },
     boomerang: { name: '回旋刃', kind: 'ranged', color: '#9be8ff',
@@ -75,19 +75,19 @@ const D = {
     { id: 'storm',    name: '雷暴', need: ['arc', 'haste'],       desc: '雷引改为每 3 次命中触发' },
     { id: 'backwater', name: '背水', need: ['crit', 'glass'],     desc: '暴击伤害 ×2.5（更赌命）' },
     { id: 'echo',     name: '回响', need: ['energy', 'ult'],      desc: '残响结束后返还 25 能量' },
-    { id: 'fury',     name: '狂血', need: ['bloodrage', 'frenzy'], desc: '受伤后 3 秒内攻速 +30%' },
+    { id: 'fury',     name: '狂血', need: ['bloodrage', 'frenzy'], desc: '受伤后 4 秒内攻速 +30%' },
     { id: 'swallow',  name: '燕返', need: ['dash', 'graze'],      desc: '极限闪避后 1.5 秒暴击率 +35%' },
     { id: 'stormchain', name: '连锁', need: ['arc', 'bounce'],    desc: '雷引额外多弹射 1 个目标' },
   ],
 
   enemies: {
-    chaser:  { name: '暴徒',  sprite: 'chaser',  hp: 180, r: 13, speed: 150, dmg: 16, color: '#ff7a6a' },
-    shooter: { name: '射手',  sprite: 'shooter', hp: 140, r: 14, speed: 112, dmg: 13, color: '#7cc8ff' },
-    mage:    { name: '术士',  sprite: 'mage',    hp: 130, r: 14, speed: 96,  dmg: 20, color: '#e08ad8' },
-    tank:    { name: '重装',  sprite: 'tank',    hp: 480, r: 19, speed: 70,  dmg: 29, color: '#e0a14a' },
-    elite:   { name: '精英',  sprite: 'tank',    hp: 950, r: 22, speed: 90,  dmg: 26, color: '#ffd27c' },
-    add:     { name: '残影',  sprite: 'assassin',hp: 90,  r: 10, speed: 175, dmg: 10,  color: '#e08ad8' },
-    boss:    { name: '投影·你', sprite: 'boss',  hp: 4500, r: 30, speed: 100, dmg: 19, color: '#7cf2c8' },
+    chaser:  { name: '暴徒',  sprite: 'chaser',  hp: 130, r: 13, speed: 150, dmg: 14, color: '#ff7a6a' },
+    shooter: { name: '射手',  sprite: 'shooter', hp: 100, r: 14, speed: 112, dmg: 11, color: '#7cc8ff' },
+    mage:    { name: '术士',  sprite: 'mage',    hp: 95,  r: 14, speed: 96,  dmg: 17, color: '#e08ad8' },
+    tank:    { name: '重装',  sprite: 'tank',    hp: 345, r: 19, speed: 70,  dmg: 25, color: '#e0a14a' },
+    elite:   { name: '精英',  sprite: 'tank',    hp: 685, r: 22, speed: 90,  dmg: 22, color: '#ffd27c' },
+    add:     { name: '残影',  sprite: 'assassin',hp: 65,  r: 10, speed: 175, dmg: 9,  color: '#e08ad8' },
+    boss:    { name: '投影·你', sprite: 'boss',  hp: 3200, r: 30, speed: 100, dmg: 16, color: '#7cf2c8' },
   },
 
   /* 8 波：前 7 波混编，第 8 波 Boss「投影·你」 */

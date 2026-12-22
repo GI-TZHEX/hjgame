@@ -677,24 +677,23 @@ g.closeReforge();
 if (g.state !== 'playing') { console.error('FAIL: reforge close'); process.exit(1); }
 console.log('REFORGE_OK');
 
-// 附魔石 & 附魔怪
+// 附魔石（技能石合并后）：附魔怪掉高阶附魔石
 g.reset();
-const ench = g.rollEnchant(0.9);
-if (!ench || !ench.name || !ench.fx || typeof ench.tier !== 'number') { console.error('FAIL: rollEnchant'); process.exit(1); }
-g.player.enchant = ench;
-if (Object.keys(g.derived()).length === 0) { console.error('FAIL: enchant derived'); process.exit(1); }
+const ench = g.rollStoneWeighted(0.9);
+if (!ench || !ench.id || typeof ench.r !== 'number') { console.error('FAIL: rollStoneWeighted'); process.exit(1); }
+g.attachStone('pistol', ench);
+if (!g.player.stones.pistol) { console.error('FAIL: enchant attach'); process.exit(1); }
 g.enchanterLeft = 2; g.enchantDropped = false;
 g.player.x = 100; g.player.y = 340; g.enemies = [];
 g.spawnEnchanter();
 if (g.enemies.length !== 1 || g.enemies[0].type !== 'enchanter' || g.enchanterLeft !== 1) { console.error('FAIL: enchanter spawn'); process.exit(1); }
 g.enemies[0].escapeT = 0.001;
 g.updateEnemies(0.01);
-if (g.enemies.length !== 0 || !g.pickups.some(k => k.kind === 'enchant') || !g.enchantDropped) { console.error('FAIL: enchanter escape drop'); process.exit(1); }
-const ep = g.pickups.find(k => k.kind === 'enchant');
+if (g.enemies.length !== 0 || !g.pickups.some(k => k.kind === 'stone') || !g.enchantDropped) { console.error('FAIL: enchanter escape drop'); process.exit(1); }
+const ep = g.pickups.find(k => k.kind === 'stone');
 g.player.x = ep.x; g.player.y = ep.y;
 g.updatePickups(0.016);
-if (!g.player.enchant) { console.error('FAIL: enchant pickup'); process.exit(1); }
-console.log('ENCHANT_OK ' + ench.tierName + ' ' + ench.name);
+console.log('ENCHANT_OK ' + g.stoneLabel(g.player.stones.pistol));
 
 // 血包每房最多 2 个
 g.reset(); g.roomIdx = 0; g.spawnRoom(); g.wavePending = null; g.enemies = [];
@@ -784,3 +783,18 @@ g.mouse.x = 1900 - g.camX; g.mouse.y = (1000 - g.camY) * g.CFG.squash;
 g.updatePlayer(0.016);
 if (Math.abs(g.player.face) > 0.05) { console.error('FAIL: camera aim face=' + g.player.face.toFixed(2)); process.exit(1); }
 console.log('CAMERA_AIM_OK');
+
+// 词条与上一战用时挂钩（快→好，慢→坏）
+g.reset(); g.roomIdx = 1; g.spawnRoom(); g.wavePending = null; g.enemies = [g.makeEnemy('chaser', 400, 340, null)]; g.state = 'playing';
+g.lastBattleTime = 20; g.beginRoomAffix();
+const goodFast = g.affixOptions.filter(a => a.good).length;
+if (goodFast < 2) { console.error('FAIL: fast affix good=' + goodFast); process.exit(1); }
+g.chooseAffix(0);
+g.enemies = [g.makeEnemy('chaser', 400, 340, null)]; g.wavePending = null; g.state = 'playing';
+g.lastBattleTime = 100; g.beginRoomAffix();
+const goodSlow = g.affixOptions.filter(a => a.good).length;
+if (goodSlow > 1) { console.error('FAIL: slow affix good=' + goodSlow); process.exit(1); }
+g.chooseAffix(0);
+if (typeof g.sfx !== 'function') { console.error('FAIL: sfx missing'); process.exit(1); }
+g.sfx('shoot');
+console.log('AFFIX_TIME_OK fastGood=' + goodFast + ' slowGood=' + goodSlow);

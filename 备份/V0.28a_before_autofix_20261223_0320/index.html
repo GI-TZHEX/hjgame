@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>汇界 · 2D 原型 V0（白盒战斗）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="hud">
+    <div id="hpbar"><div id="hpfill"></div><span id="hptext">100/100</span></div>
+    <div id="info">房间 1/5 · 击杀 0</div>
+    <div id="energy">能量 0 · 汇能聚变 0</div>
+    <div id="xp">Lv.1 · XP 0/40</div>
+    <div id="loadout">武器：手枪（无技能石）｜ Q 切换</div>
+    <div id="hint">WASD 移动 · 鼠标瞄准 · 左键射击 · 空格闪避 · E 与祭坛互动 · 清空房间后走右侧发光门</div>
+  </div>
+  <div id="altarPanel">
+    <h2>共鸣祭坛 · 汇能聚变</h2>
+    <p class="altar-sub">三选一强化 · 刷新消耗 20 能量</p>
+    <div id="cards">
+      <div class="card" data-i="0"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+    <div id="altarActions">
+      <button id="refreshBtn">刷新 (-20 能量)</button>
+      <button id="leaveBtn">离开</button>
+    </div>
+  </div>
+  <div id="overlay">
+    <h1>汇界 · 白盒原型</h1>
+    <p>45° 斜视 · 房间制 Roguelite</p>
+    <p class="small">WASD 移动　|　鼠标瞄准　|　左键攻击（长按蓄力·松手发射）　|　空格闪避　|　Q 切武器　|　F 大招　|　E 祭坛　|　P 暂停</p>
+    <p id="menuProfile" class="small">Lv.1</p>
+    <div id="menuMain">
+      <button id="startBtn">开始游戏</button>
+      <button id="talentBtn" style="display:none;">天赋树</button>
+      <button id="menuBtn" style="display:none;">回到主菜单</button>
+    </div>
+    <div id="modePick" style="display:none;">
+      <p class="small">选择模式</p>
+      <button id="modeNormal">普通模式</button>
+      <button id="modeEndless">无尽模式</button>
+      <button id="modeBack">返回</button>
+    </div>
+  </div>
+  <div id="talentPanel">
+    <h2>天赋树 · 30 层</h2>
+    <p id="talentStability">稳定度：0</p>
+    <div id="talentBranches">
+      <div class="branch"></div>
+      <div class="branch"></div>
+      <div class="branch"></div>
+    </div>
+    <div class="talentActions"><button id="talentClose">关闭</button></div>
+  </div>
+  <div id="levelPanel">
+    <h2 id="levelTitle">升级！</h2>
+    <p class="altar-sub">选择一项属性提升（品质越高数值越大）</p>
+    <div id="levelCards">
+      <div class="card" data-i="0"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="3"><div class="q">普通</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+  </div>
+  <div id="pausePanel">
+    <h2>已暂停</h2>
+    <div class="talentActions">
+      <button id="resumeBtn">继续（P）</button>
+      <button id="pauseMenuBtn">回到主菜单</button>
+    </div>
+  </div>
+  <div id="extractPanel">
+    <h2>撤离点</h2>
+    <p class="altar-sub">选择继续深入，或在此结算撤离</p>
+    <div class="talentActions">
+      <button id="continueBtn">继续深入</button>
+      <button id="extractBtn">撤离结算</button>
+    </div>
+  </div>
+  <div id="affixPanel">
+    <h2>敌人词条</h2>
+    <p class="altar-sub">本房间词条：可选增益或风险，也可跳过（跳过无任何效果）</p>
+    <div id="affixCards">
+      <div class="card" data-i="0"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">—</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+    <div class="talentActions"><button id="affixSkip">跳过</button></div>
+  </div>
+  <div id="ultPanel">
+    <h2>大招强化 · 三选一</h2>
+    <p class="altar-sub">本局风格：<span id="ultStyleLabel">—</span> · 选择一项永久强化（满槽后按 F 释放大招）</p>
+    <div id="ultCards">
+      <div class="card" data-i="0"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="q">强化</div><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+    <div class="talentActions"><button id="ultSkip">放弃本次强化</button></div>
+  </div>
+  <div id="roomChoicePanel">
+    <h2>选择下一间房</h2>
+    <p class="altar-sub">三选一：决定接下来去哪</p>
+    <div id="roomChoiceCards">
+      <div class="card" data-i="0"><div class="q">房间</div><div class="nm">—</div><div class="dc">—</div><button class="pick">前往</button></div>
+      <div class="card" data-i="1"><div class="q">房间</div><div class="nm">—</div><div class="dc">—</div><button class="pick">前往</button></div>
+      <div class="card" data-i="2"><div class="q">房间</div><div class="nm">—</div><div class="dc">—</div><button class="pick">前往</button></div>
+    </div>
+  </div>
+  <div id="reforgePanel">
+    <h2>重铸房 · 重随大招强化</h2>
+    <p class="altar-sub">点击「重随」把已选的强化换成同风格的另一项</p>
+    <div id="reforgeList"></div>
+    <div class="talentActions"><button id="reforgeClose">完成离开</button></div>
+  </div>
+  <div id="weaponPanel">
+    <h2 id="weaponNew">获得新武器</h2>
+    <p class="altar-sub">武器栏已满：选择要替换的武器，或放弃</p>
+    <div id="weaponCards">
+      <div class="card" data-i="0"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="1"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+      <div class="card" data-i="2"><div class="nm">—</div><div class="dc">—</div><button class="pick">选择</button></div>
+    </div>
+  </div>
+  <div id="shopPanel">
+    <h2>商店</h2>
+    <p id="shopEnergy" class="altar-sub">能量：0</p>
+    <div id="shopCards">
+      <div class="card" data-i="0"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+      <div class="card" data-i="1"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+      <div class="card" data-i="2"><div class="nm">—</div><div class="dc">—</div><button class="pick">购买</button></div>
+    </div>
+    <div class="talentActions"><button id="shopClose">离开</button></div>
+  </div>
+  <div id="consolePanel">
+    <div class="console-title">调试控制台</div>
+    <button id="cEnergy">能量+50</button>
+    <button id="cConverge">随机聚变</button>
+    <button id="cAltar">聚变三选一</button>
+    <button id="cStability">天赋点+50</button>
+    <button id="cLevel">升级</button>
+  </div>
+  <div id="touchUI">
+    <button id="btnDash">闪</button>
+    <button id="btnSwap">切</button>
+    <button id="btnDrop">丢</button>
+    <button id="btnUlt">大</button>
+    <button id="btnInteract">互</button>
+    <button id="btnPause">停</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 /* ============================================================
  * 汇界 The Intercept · 2D 原型 V0（白盒战斗）
  * 45° 斜视视觉 + 俯视逻辑；纯 Canvas，零依赖。
@@ -107,8 +107,8 @@ const CFG = {
     { id: 'c54', name: '无武器大师', q: 3, desc: '每空武器槽 +25% 全局伤害',           fx: { emptySlotDmg: 0.25 } },
     { id: 'c55', name: '疾风步',   q: 0, desc: '空手时移速 +15%',                   fx: { unarmedMove: 0.15 } },
   ],
-  weaponDrop: 0.08,   // 敌人掉武器概率（与技能石/治疗互斥；每房间最多 1 把）
-  stoneDrop: 0.06,    // 敌人掉技能石概率
+  weaponDrop: 0.08,   // 敌人掉武器概率（与附魔石/治疗互斥；每房间最多 1 把）
+  stoneDrop: 0.06,    // 敌人掉附魔石概率
   weapons: {
     pistol:  { name: '手枪',   interval: 0.13, speed: 760, dmg: 11, spread: 0.05, r: 4 },
     smg:     { name: '冲锋枪', interval: 0.07, speed: 820, dmg: 6,  spread: 0.05, r: 3 },
@@ -193,23 +193,23 @@ const CFG = {
       { id: 'bsplit', name: '裂空', desc: '大招额外分裂出 2 个次级冲击波' },
       { id: 'breturn', name: '回旋', desc: '大招回旋再来一次（50% 伤害）' },
       { id: 'brange', name: '崩山', desc: '大招伤害与范围 +30%' },
-      { id: 'bzone', name: '余震', desc: '大招后地面留下 3s 灼烧' },
+      { id: 'bzone', name: '余震', desc: '大招后 220 范围灼烧 3s（8/秒）' },
       { id: 'bshield', name: '铁壁', desc: '释放大招瞬间获得 1.2s 无敌' },
       { id: 'bleech', name: '嗜血', desc: '大招回复 20% 最大生命' },
       { id: 'bvortex', name: '吸涡', desc: '大招把 200px 内敌人拉向中心' },
-      { id: 'bexec', name: '处决', desc: '对生命<30% 的敌人追加 60% 伤害' },
+      { id: 'bexec', name: '处决', desc: '对生命<30% 的敌人追加一次 60 范围小爆炸' },
       { id: 'bhaste', name: '连携', desc: '大招后 3s 内攻速 +30%' },
-      { id: 'bstun', name: '震击', desc: '大招击退并眩晕 1.2s' },
+      { id: 'bstun', name: '震击', desc: '大招使 260 范围敌人减速 40% / 2s' },
     ],
     finesse: [
-      { id: 'fpierce', name: '贯穿', desc: '大招子弹穿透所有目标' },
+      { id: 'fpierce', name: '贯穿', desc: '大招子弹穿透所有目标（仅子弹类大招）' },
       { id: 'fsplit', name: '分裂', desc: '大招分叉出 2 支' },
       { id: 'freturn', name: '回旋', desc: '大招弹道回转再打一次' },
-      { id: 'fhoming', name: '追踪', desc: '大招自动追踪敌人' },
-      { id: 'fricochet', name: '弹射', desc: '大招命中后再弹射 3 次' },
+      { id: 'fhoming', name: '追踪', desc: '大招子弹自动追踪（仅子弹类大招）' },
+      { id: 'fricochet', name: '弹射', desc: '大招子弹命中后再弹射 3 次' },
       { id: 'fslow', name: '冰缓', desc: '大招命中减速 40% / 2s' },
-      { id: 'fvolley', name: '齐射', desc: '大招数量 +50%' },
-      { id: 'faim', name: '狙心', desc: '对 300px 外目标伤害 +40%' },
+      { id: 'fvolley', name: '齐射', desc: '大招子弹数量 +50%' },
+      { id: 'faim', name: '狙心', desc: '大招全部伤害 +40%' },
       { id: 'ftimestop', name: '时停', desc: '大招期间敌人减速 50% / 2s' },
       { id: 'fwide', name: '广域', desc: '大招射程/范围 +35%' },
     ],
@@ -225,6 +225,7 @@ const CFG = {
   stoneRar: [
     { name: '普通', color: '#c9cdf2' }, { name: '稀有', color: '#6fb6ff' },
     { name: '史诗', color: '#b580ff' }, { name: '传说', color: '#ffb347' },
+    { name: '超神', color: '#ff6ad5' },
   ],
   combos: [
     { a: 'fire', b: 'water', id: 'obsidian', name: '黑曜', color: '#9a7bff' },
@@ -334,6 +335,8 @@ class Game {
   constructor(canvas) {
     this.cv = canvas;
     this.CFG = CFG;
+    this.audio = null;
+    try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.audio = new AC(); } catch (e) { this.audio = null; }
     this.ctx = canvas.getContext('2d');
     this.state = 'title';          // title | playing | clear | transition | victory | gameover
     this.touch = { moveVec: { x: 0, y: 0 }, aimVec: { x: 1, y: 0 }, aiming: false, moveId: null, aimId: null, moveOx: 0, moveOy: 0, aimOx: 0, aimOy: 0 };
@@ -432,6 +435,7 @@ class Game {
       if (e.code === 'Space') { e.preventDefault(); this.tryDash(); }
       if (e.code === 'KeyE') this.tryInteract();
       if (e.code === 'KeyQ') this.swapWeapon();
+    if (e.code === 'KeyH') this.toast(this.ultDescText());
       if (e.code === 'KeyG') this.dropWeapon();
       if (e.code === 'KeyF') this.castUlt();
       if (e.code === 'KeyP') this.togglePause();
@@ -587,6 +591,7 @@ class Game {
     this.roomFx = null;
     this.roomAffixName = null;
     this.affixOptions = [];
+    this.lastBattleTime = null;
     this.revived = false;
     this.autoT = 0;
     this.touch.aiming = false;
@@ -635,6 +640,7 @@ class Game {
     }
     for (let i = 0; i < this.talentGift; i++) this.player.converges.push(this.rollConverge());
     this.spawnRoom(false);
+    this.bark('三世界线重叠 · 你是平行世界的来客 — 击败「投影·你」');
   }
 
   toTitle() { this.state = 'title'; }
@@ -756,7 +762,7 @@ class Game {
         markers.push({ x, y, type });
       }
     }
-    this.wavePending = { n, markers, t: 1.5 };
+    this.wavePending = { n, markers, t: 0.9 };
     if (n > 1) this.toast('第 ' + n + ' 波即将来袭——注意出生预警');
   }
 
@@ -920,7 +926,6 @@ class Game {
     };
     add(this.talentFx);
     for (const h of this.player.converges) add(h.fx);
-    if (this.player.enchant) add(this.player.enchant.fx);
     return r;
   }
 
@@ -944,7 +949,7 @@ class Game {
     }
   }
 
-  /* ---------- 武器 / 技能石 / 突变技 ---------- */
+  /* ---------- 武器 / 附魔石 / 突变技 ---------- */
   swapWeapon() {
     const p = this.player;
     if (p.weapons.length < 2) return;
@@ -1092,6 +1097,7 @@ class Game {
     if (this.state !== 'playing') return;
     this.revealT = 1.5;
     p.atkAnim = 0.16;
+    this.sfx('shoot');
     if (wp === CFG.weapons.railgun && cf >= 1) this.bark('电磁炮 · 全功率！');
     const mul = 1 + cf * 1.5;
     if (!wp || wp.melee) {
@@ -1177,9 +1183,10 @@ class Game {
     this.floaters.push({ x: e.x + rand(-10, 10), y: e.y - e.r - 2, vy: -55, life: 0.55, maxLife: 0.55, text: String(Math.max(1, Math.round(dm))), color: stone ? '#ffd27c' : '#ffffff', size: dm >= 25 ? 18 : 13 });
     if (dm >= 25) this.shake = Math.max(this.shake, 4);
     this.spawnSpark(e.x, e.y, '#fff2b0');
+    if (!this._hitSfx || this.time - this._hitSfx > 0.055) { this._hitSfx = this.time; this.sfx('hit'); }
     if ((d.leech || 0) > 0) p.hp = Math.min(p.maxHp, p.hp + dm * d.leech);
     if ((d.chain || 0) > 0) this.chainLightning(e, d.chain);
-    // 技能石突变（含稀有度与合成石）
+    // 附魔石突变（含稀有度与合成石）
     this.applyStoneEffects(e, stone, dmg);
     // 聚变：元素与异常
     if (d.burnDps) { e.burnT = d.burnDur || 2; e.burnDps = d.burnDps; }
@@ -1217,6 +1224,7 @@ class Game {
   }
 
   aoeDamage(x, y, r, dmg) {
+    if (!this._boomSfx || this.time - this._boomSfx > 0.06) { this._boomSfx = this.time; this.sfx('boom'); }
     for (const e of this.enemies) {
       if (dist2(e.x, e.y, x, y) < r * r) {
         this.damageEnemy(e, dmg, null, -99);
@@ -1520,12 +1528,21 @@ class Game {
   }
   beginRoomAffix() {
     if (this.state !== 'playing' || (this.enemies.length === 0 && !this.wavePending)) return;
-    const pool = CFG.affixes.slice();
-    this.affixOptions = [];
-    for (let i = 0; i < 3; i++) {
-      const idx = Math.floor(Math.random() * pool.length);
-      this.affixOptions.push(pool.splice(idx, 1)[0]);
-    }
+    // 词条与上一战用时挂钩：快 → 好词条多；慢 → 坏词条多
+    const good = CFG.affixes.filter(a => a.good);
+    const bad = CFG.affixes.filter(a => !a.good);
+    const t = this.lastBattleTime;
+    let nGood;
+    if (t === undefined || t === null) nGood = 1 + Math.floor(Math.random() * 2);
+    else if (t <= 30) nGood = 2 + Math.floor(Math.random() * 2);
+    else if (t <= 60) nGood = 1 + Math.floor(Math.random() * 2);
+    else nGood = Math.floor(Math.random() * 2);
+    nGood = Math.min(3, nGood);
+    const opts = [];
+    for (let i = 0; i < nGood && good.length; i++) opts.push(good.splice(Math.floor(Math.random() * good.length), 1)[0]);
+    while (opts.length < 3 && bad.length) opts.push(bad.splice(Math.floor(Math.random() * bad.length), 1)[0]);
+    this.affixOptions = opts;
+    if (t !== null && t !== undefined) this.toast('上一战用时 ' + Math.round(t) + 's → 词条：' + (t <= 30 ? '好词条居多' : t <= 60 ? '好坏参半' : '坏词条居多'));
     this.state = 'affix';
     this.renderAffixes();
     const panel = document.getElementById('affixPanel');
@@ -1574,7 +1591,7 @@ class Game {
   }
 
   /* ---------- 商店 / 宝箱 / 交互 ---------- */
-  /* ---------- 技能石：稀有度 / 合成 ---------- */
+  /* ---------- 附魔石：稀有度 / 合成 ---------- */
   stoneObj(s) {
     if (!s) return null;
     if (typeof s === 'string') return { id: s, r: 0, parts: [s] };
@@ -1592,7 +1609,7 @@ class Game {
     if (!o) return null;
     return o.color || (CFG.stones[o.id] ? CFG.stones[o.id].color : '#ffffff');
   }
-  rollRarity() { const r = Math.random(); return r < 0.7 ? 0 : r < 0.92 ? 1 : r < 0.99 ? 2 : 3; }
+  rollRarity() { const r = Math.random(); return r < 0.65 ? 0 : r < 0.9 ? 1 : r < 0.98 ? 2 : r < 0.997 ? 3 : 4; }
   rollStone() {
     const ids = Object.keys(CFG.stones);
     const id = ids[Math.floor(Math.random() * ids.length)];
@@ -1600,13 +1617,13 @@ class Game {
   }
   attachStone(wid, stone) {
     const s = this.stoneObj(stone);
-    if (!wid) { this.pendingStones = this.pendingStones || []; this.pendingStones.push(s); this.toast('空手：技能石已暂存，装备武器后自动镶嵌'); return; }
+    if (!wid) { this.pendingStones = this.pendingStones || []; this.pendingStones.push(s); this.toast('空手：附魔石已暂存，装备武器后自动镶嵌'); return; }
     const p = this.player;
     const cur = this.stoneObj(p.stones[wid]);
-    if (!cur) { p.stones[wid] = s; this.toast('技能石：' + this.stoneLabel(s)); return; }
+    if (!cur) { p.stones[wid] = s; this.toast('附魔石：' + this.stoneLabel(s)); return; }
     const merged = this.fuseStones(cur, s);
     p.stones[wid] = merged;
-    this.toast('技能石合成 → ' + this.stoneLabel(merged));
+    this.toast('附魔石合成 → ' + this.stoneLabel(merged));
   }
   fuseStones(a, b) {
     a = this.stoneObj(a); b = this.stoneObj(b);
@@ -1651,7 +1668,7 @@ class Game {
       offers.push({ kind: 'weapon', wid, name: CFG.weapons[wid].name, desc: '获得武器（替换当前）', price: 30, sold: false });
     }
     const sst = this.rollStone();
-    offers.push({ kind: 'stone', stone: sst, name: this.stoneLabel(sst), desc: '技能石→当前武器（可合成）', price: 20, sold: false });
+    offers.push({ kind: 'stone', stone: sst, name: this.stoneLabel(sst), desc: '附魔石→当前武器（可合成）', price: 20, sold: false });
     offers.push({ kind: 'heal', name: '治疗', desc: '恢复 25 生命', price: 15, sold: false });
     return offers;
   }
@@ -1844,7 +1861,7 @@ class Game {
       return;
     }
     if (w % ec.bossEvery === 0) {
-      this.wavePending = { n: w, markers: [{ x: CFG.roomW * 0.62, y: CFG.roomH / 2, type: 'boss', hpM, dmgM, spdM }], t: 1.5 };
+      this.wavePending = { n: w, markers: [{ x: CFG.roomW * 0.62, y: CFG.roomH / 2, type: 'boss', hpM, dmgM, spdM }], t: 0.9 };
       return;
     }
     this.genTerrain({ mobs: [['chaser', 1]] });
@@ -1865,7 +1882,7 @@ class Game {
       }
       markers.push({ x, y, type, hpM, dmgM, spdM });
     }
-    this.wavePending = { n: w, markers, t: 1.5 };
+    this.wavePending = { n: w, markers, t: 0.9 };
     if (withAffix) this.beginRoomAffix();
   }
 
@@ -1911,6 +1928,7 @@ class Game {
     const l = Math.hypot(dx, dy) || 1;
     p.dx = dx / l; p.dy = dy / l;
     p.dashT = CFG.dash.time;
+    this.sfx('dash');
     p.dashCd = Math.max(0.2, CFG.dash.cd * (1 + this.levelStats.dashCd + (this.derived().dashCd || 0)));
     p.iframe = Math.max(p.iframe, CFG.dash.iframe + (this.derived().dashIFrame || 0));
     if (this.derived().dashSlow) {
@@ -1928,6 +1946,7 @@ class Game {
     const d = this.derived();
     p.hp -= dmg * (1 - Math.min(0.8, d.dr || 0));
     p.iframe = 0.35;
+    this.sfx('hurt');
     this.shake = Math.max(this.shake, 8);
     this.revealT = 1.5;
     this.spawnRing(p.x, p.y, '#ff6b5e');
@@ -2047,7 +2066,7 @@ class Game {
     } else if (roll < (CFG.stoneDrop + CFG.weaponDrop) * drp + 0.2) {
       dropHeal(e.x, e.y);
     }
-    // 精英必掉：50% 武器 / 50% 技能石（武器同样每房限 1）
+    // 精英必掉：50% 武器 / 50% 附魔石（武器同样每房限 1）
     if (e.type === 'elite') {
       const pool = Object.keys(CFG.weapons).filter(w => !this.player.weapons.includes(w));
       if (pool.length && this.weaponDropThisRoom < 1 && Math.random() < 0.5) {
@@ -2213,7 +2232,7 @@ class Game {
       this.attachStone(p.weapon, st);
       p.energy += 40;
       p.hp = Math.min(p.maxHp, p.hp + 30);
-      this.toast('宝箱：高稀有度技能石 + 能量 40 + 生命 30！');
+      this.toast('宝箱：高稀有度附魔石 + 能量 40 + 生命 30！');
     }
 
     // 瞄准方向（触控摇杆优先）
@@ -2243,7 +2262,7 @@ class Game {
       this.secretDoor = null;
       const st = this.rollStone(); st.r = Math.min(3, (st.r || 0) + 1); this.attachStone(p.weapon, st);
       p.energy += 60; p.hp = Math.min(p.maxHp, p.hp + 40);
-      this.toast('进入隐藏门：宝库！高稀有度技能石 + 能量 60 + 生命 40');
+      this.toast('进入隐藏门：宝库！高稀有度附魔石 + 能量 60 + 生命 40');
     }
     if (this.timerActive && !this.roomCleared) {
       this.roomTimer += dt;
@@ -2282,6 +2301,7 @@ class Game {
     if (!chargeW && fire && p.fireT <= 0) {
       this.revealT = 1.5;
       p.atkAnim = 0.12;
+      this.sfx('shoot');
       if (wp && wp.special) {
         p.fireT = wp.interval || 0.6;
         this.fireSpecial(wp);
@@ -2401,7 +2421,7 @@ class Game {
       card.style.display = 'flex';
       const d = CFG.rooms[ri];
       card.querySelector('.nm').textContent = d.name;
-      card.querySelector('.dc').textContent = d.altar ? '汇能聚变三选一' : d.shop ? '花能量买东西' : d.treasure ? '高稀有度技能石宝箱' : d.reforge ? '重随已选大招强化' : d.elite ? '精英 + 2 暴徒' : d.hazard ? '深渊尖刺 + 3 波怪' : '战斗（' + (d.waves || 1) + ' 波）';
+      card.querySelector('.dc').textContent = d.altar ? '汇能聚变三选一' : d.shop ? '花能量买东西' : d.treasure ? '高稀有度附魔石宝箱' : d.reforge ? '重随已选大招强化' : d.elite ? '精英 + 2 暴徒' : d.hazard ? '深渊尖刺 + 3 波怪' : '战斗（' + (d.waves || 1) + ' 波）';
     }
   }
   chooseRoomOption(i) {
@@ -2724,10 +2744,6 @@ class Game {
         } else if (k.kind === 'stone') {
           this.attachStone(p.weapon, k.stone || k.sid);
           this.spawnRing(k.x, k.y, k.color);
-        } else if (k.kind === 'enchant') {
-          p.enchant = k.data;
-          this.toast('获得附魔石 [' + k.data.tierName + '] ' + k.data.name + '：' + k.data.desc);
-          this.spawnRing(k.x, k.y, k.color);
         }
         this.pickups.splice(i, 1);
       }
@@ -2740,12 +2756,13 @@ class Game {
     if (this.enemies.length > 0) { this.waveT = 0; return; }
     if (this.waveIndex < this.totalWaves) {
       this.waveT += (dt || 0);
-      if (this.waveT >= 1.2) { this.waveT = 0; this.spawnWave(this.waveIndex + 1); }
+      if (this.waveT >= 0.6) { this.waveT = 0; this.spawnWave(this.waveIndex + 1); }
       return;
     }
     this.roomState = 'clear';
     this.roomCleared = true;
     this.clearBanner = 1.4;
+    if (this.timerActive) this.lastBattleTime = this.roomTimer;
     if (this.timerActive && this.roomTimer <= 35) {
       this.player.energy += 15;
       this.toast('快速通关（' + this.roomTimer.toFixed(1) + 's）：能量 +15');
@@ -2847,6 +2864,7 @@ class Game {
     c.translate(-(this.camX || 0), -(this.camY || 0));
     this.renderWorld(c, s);
     c.restore();
+    if (this.roomBig) this.renderMinimap(c);
     // 伤害数字（屏幕空间绘制，避免被压扁）
     for (const f of this.floaters) {
       const a = Math.max(0, f.life / f.maxLife);
@@ -2889,22 +2907,14 @@ class Game {
     }
   }
 
-  /* ---------- 附魔石（每局一颗 · 五档 · 多重词条） / 附魔怪 ---------- */
-  rollEnchant(hpFrac) {
+  /* ---------- 附魔怪 → 掉一颗高阶附魔石（与附魔石统一） ---------- */
+  rollStoneWeighted(hpFrac) {
     const w = hpFrac > 0.8 ? [5, 15, 25, 30, 25] : hpFrac > 0.5 ? [15, 25, 30, 20, 10] : hpFrac > 0.2 ? [30, 30, 25, 12, 3] : [45, 30, 18, 6, 1];
     let r = Math.random() * w.reduce((a, b) => a + b, 0), qi = 0;
     for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) { qi = i; break; } }
-    const tier = CFG.enchantTiers[qi];
-    const ap = CFG.enchantAffixes.slice(), up = CFG.enchantUniques.slice();
-    const picked = [], uniques = [];
-    for (let i = 0; i < tier.affixes && ap.length; i++) picked.push(ap.splice(Math.floor(Math.random() * ap.length), 1)[0]);
-    for (let i = 0; i < tier.uniques && up.length; i++) uniques.push(up.splice(Math.floor(Math.random() * up.length), 1)[0]);
-    const fx = {};
-    const addfx = (f) => { for (const k in f) { if (typeof f[k] === 'boolean') fx[k] = true; else fx[k] = (fx[k] || 0) + f[k]; } };
-    for (const a of picked) addfx(a.fx);
-    for (const u of uniques) addfx(u.fx);
-    const words = picked.map(a => a.word).concat(uniques.map(u => u.name));
-    return { name: words.slice(0, 2).join('·') + '之石', tier: qi, tierName: tier.name, color: tier.color, fx, desc: words.join(' / ') };
+    const ids = Object.keys(CFG.stones);
+    const id = ids[Math.floor(Math.random() * ids.length)];
+    return { id, r: Math.min(4, qi), parts: [id] };
   }
   rollEnchanter() {
     if (this.enchanterLeft <= 0 || this.enchantDropped) return;
@@ -2929,9 +2939,9 @@ class Game {
     if (this.enchantDropped) return;
     this.enchantDropped = true;
     const frac = killed ? 1 : Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-    const ench = this.rollEnchant(frac);
-    this.pickups.push({ kind: 'enchant', data: ench, x: e.x, y: e.y, r: 12, t: 0, color: ench.color });
-    this.toast('附魔石掉落：[' + ench.tierName + '] ' + ench.name);
+    const st = this.rollStoneWeighted(frac);
+    this.pickups.push({ kind: 'stone', stone: st, sid: st.id, x: e.x, y: e.y, r: 12, t: 0, color: this.stoneColor(st) });
+    this.toast('附魔怪掉落附魔石：' + this.stoneLabel(st));
   }
   enchanterEscape(e) {
     const idx = this.enemies.indexOf(e);
@@ -2942,6 +2952,31 @@ class Game {
   }
 
   /* ---------- 大招系统（充能 / 武断·技巧 / 强化三选一 / F 释放） ---------- */
+  /* ---------- WebAudio 合成音效（无外部素材、无 BGM） ---------- */
+  sfx(kind) {
+    if (!this.audio) return;
+    try {
+      const A = this.audio;
+      if (A.state === 'suspended') A.resume();
+      const now = A.currentTime;
+      const o = A.createOscillator(), g = A.createGain();
+      let f0 = 440, f1 = 220, dur = 0.08, type = 'square', vol = 0.045;
+      if (kind === 'shoot') { f0 = 900; f1 = 300; dur = 0.05; vol = 0.03; }
+      else if (kind === 'hit') { f0 = 240; f1 = 120; dur = 0.05; type = 'triangle'; vol = 0.045; }
+      else if (kind === 'hurt') { f0 = 200; f1 = 70; dur = 0.18; type = 'sawtooth'; vol = 0.07; }
+      else if (kind === 'dash') { f0 = 300; f1 = 900; dur = 0.12; type = 'sine'; vol = 0.045; }
+      else if (kind === 'boom') { f0 = 120; f1 = 40; dur = 0.25; type = 'sawtooth'; vol = 0.08; }
+      else if (kind === 'ult') { f0 = 220; f1 = 880; dur = 0.35; type = 'sawtooth'; vol = 0.065; }
+      else if (kind === 'pick') { f0 = 600; f1 = 1000; dur = 0.08; type = 'sine'; vol = 0.045; }
+      o.type = type;
+      o.frequency.setValueAtTime(f0, now);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(A.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    } catch (e) { /* silent */ }
+  }
   bark(msg) { this.barkMsg = msg; this.barkT = 1.6; }
   addUltCharge(v) {
     if (this.state !== 'playing' || this.ultReady || this.ultCasting) return;
@@ -2972,7 +3007,8 @@ class Game {
   }
   openUltChoice() {
     if (this.state !== 'playing') return;
-    if (!this.ultStyle) {
+    // 每次满槽都按最近 8 杀距离重新判定风格（不再一局锁死）
+    {
       const kd = (this.killDists || []).slice(-8);
       const avg = kd.length ? kd.reduce((a, b) => a + b, 0) / kd.length : 999;
       this.ultStyle = avg <= 260 ? 'bruiser' : 'finesse';
@@ -3033,6 +3069,7 @@ class Game {
     const cnt = 1 + 0.5 * (E.fvolley || 0);
     this.ultCharge = 0; this.ultReady = false; this.revealT = 1.5;
     this.shake = Math.max(this.shake, 10);
+    this.sfx('ult');
     this.ultCasting = true;
     this.toast('大招 · ' + this.ultName() + '！');
     const addB = (o) => this.bullets.push(Object.assign({ x: p.x, y: p.y, vx: 0, vy: 0, r: 4, dmg: 10, t: 0, pierce: 0, lastHit: null, bounce: 0, explode: 0, homing: false, color: st ? this.stoneColor(st) : '#ffe9a0' }, o));
@@ -3111,6 +3148,7 @@ class Game {
       for (const e of this.enemies.slice(0, 8)) { e.slowT = Math.max(e.slowT || 0, 2); e.slowF = Math.max(e.slowF || 0, 0.35); }
     }
     // 强化效果
+    if (E.bzone) { for (const e of this.enemies) if (Math.hypot(e.x - cx, e.y - cy) < 220) { e.burnT = Math.max(e.burnT || 0, 3); e.burnDps = Math.max(e.burnDps || 0, 8); } }
     if (E.bshield) p.iframe = Math.max(p.iframe, 1.2);
     if (E.bleech) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.2);
     if (E.bhaste) this.frenzyT = Math.max(this.frenzyT, 3);
@@ -3387,6 +3425,18 @@ class Game {
 
     // 敌人
     for (const e of this.enemies) this.drawEnemy(c, e);
+    // 敌人前摇提示：射手/Boss 瞄准线、刺客/Boss 突进圈
+    for (const e of this.enemies) {
+      if ((e.type === 'shooter' || e.type === 'boss') && e.fireT > 0 && e.fireT < 0.45) {
+        c.strokeStyle = 'rgba(255,110,90,0.42)'; c.lineWidth = 2; c.setLineDash([7, 7]);
+        c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(this.player.x, this.player.y); c.stroke();
+        c.setLineDash([]);
+      }
+      if ((e.type === 'assassin' || e.type === 'boss') && e.dashCd !== undefined && e.dashCd > 0 && e.dashCd < 0.4) {
+        c.strokeStyle = 'rgba(255,90,90,0.65)'; c.lineWidth = 3;
+        c.beginPath(); c.arc(e.x, e.y, e.r + 16, 0, TAU); c.stroke();
+      }
+    }
     // 潜行：敌人丢失目标的「?」
     if (this.hidden) {
       for (const e of this.enemies) {
@@ -3458,6 +3508,17 @@ class Game {
     c.fill();
   }
 
+  renderMinimap(c) {
+    const mw = 150, mh = Math.max(60, Math.round(150 * CFG.roomH / CFG.roomW));
+    const mx = CFG.W - mw - 18, my = 64;
+    c.save();
+    c.fillStyle = 'rgba(8,10,24,0.7)'; c.fillRect(mx, my, mw, mh);
+    c.strokeStyle = 'rgba(124,242,200,0.55)'; c.lineWidth = 1.5; c.strokeRect(mx, my, mw, mh);
+    const sx = mw / CFG.roomW, sy = mh / CFG.roomH;
+    for (const e of this.enemies) { c.fillStyle = e.type === 'boss' ? '#ff6b5e' : '#ff9a6a'; c.fillRect(mx + e.x * sx - 2, my + e.y * sy - 2, 4, 4); }
+    c.fillStyle = '#7cf2c8'; c.fillRect(mx + this.player.x * sx - 2, my + this.player.y * sy - 2, 5, 5);
+    c.restore();
+  }
   drawEnemy(c, e) {
     const artKey = e.type === 'elite' ? 'enemy_tank' : e.type === 'add' ? 'enemy_mage' : ('enemy_' + e.type);
     const artImg = (typeof ASSETS !== 'undefined') ? ASSETS[artKey] : null;
@@ -3698,9 +3759,10 @@ class Game {
         lb.textContent = '空手 · 拳脚（无武器流派）｜ G 丢弃 / Q 切换';
       } else {
         const s = p.stones[p.weapon];
-        lb.textContent = '武器：' + w.name + (s ? ' × 技能石「' + this.stoneLabel(s) + '」' : '（无技能石）') + ' ｜ Q 切换（' + p.weapons.length + ' 把）｜ G 丢弃';
+        lb.textContent = '武器：' + w.name + (s ? ' × 附魔石「' + this.stoneLabel(s) + '」' : '（无附魔石）') + ' ｜ Q 切换（' + p.weapons.length + ' 把）｜ G 丢弃';
       }
-      if (this.state === 'playing' || this.state === 'ultChoice') lb.textContent += ' ｜ ' + this.ultDescText();
+      if (this.state === 'ultChoice') lb.textContent += ' ｜ ' + this.ultDescText();
+      else if (this.state === 'playing') lb.textContent += ' ｜ 大招: ' + this.ultName() + '（H 看说明）';
     }
 
     if (this.state === 'title' || this.state === 'gameover' || this.state === 'victory') {

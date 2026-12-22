@@ -1,7 +1,7 @@
 ﻿'use strict';
 const fs = require('fs');
 const vm = require('vm');
-const code = fs.readFileSync('E:/projects/games/原型/game.js', 'utf8');
+const code = fs.readFileSync('E:/projects/games/原型/data.js', 'utf8') + '\n' + fs.readFileSync('E:/projects/games/原型/game.js', 'utf8');
 const noop = () => {};
 function makeCtx() {
   const grad = { addColorStop: noop };

@@ -16,3 +16,5 @@ npm-debug.log*
 # ComfyUI 原始大图与中间产物（不入库）
 原型/assets/raw/
 原型/assets/_work/
+
+原型/assets/q/raw/

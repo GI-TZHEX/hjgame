@@ -1,0 +1,12 @@
+{
+  "hero": "hero.png",
+  "enemy_chaser": "enemy_chaser.png",
+  "enemy_shooter": "enemy_shooter.png",
+  "enemy_mage": "enemy_mage.png",
+  "enemy_assassin": "enemy_assassin.png",
+  "enemy_tank": "enemy_tank.png",
+  "enemy_boss": "enemy_boss.png",
+  "enemy_enchanter": "enemy_enchanter.png",
+  "portrait_hero": "portrait_hero.png",
+  "portrait_boss": "portrait_boss.png"
+}

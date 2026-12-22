@@ -1,4 +1,4 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
+﻿* { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; background: #0d0f1a; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
 body { display: flex; align-items: center; justify-content: center; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; position: fixed; inset: 0; }
 #wrap { position: relative; width: 1280px; height: 720px; }
@@ -114,3 +114,12 @@ canvas { border-radius: 6px; box-shadow: 0 0 40px rgba(60, 70, 150, 0.35), 0 0 0
 #roomChoicePanel { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:820px; padding:22px 26px; background:rgba(14,16,32,0.96); border:1px solid #4a4f7d; border-radius:10px; display:none; flex-direction:column; gap:14px; color:#e8ecff; z-index:6; }
 #roomChoicePanel h2 { text-align:center; color:#7cf2c8; letter-spacing:2px; font-size:22px; }
 #roomChoiceCards { display:flex; gap:14px; }
+
+/* 标题立绘（Q版设定 + 立绘） */
+#overlay{padding-right:320px;}
+#titlePortrait{position:absolute;right:22px;bottom:0;height:86%;max-height:640px;width:auto;object-fit:contain;opacity:.95;pointer-events:none;filter:drop-shadow(0 8px 30px rgba(0,0,0,.6));}
+@media (max-width: 900px){#overlay{padding-right:0;}#titlePortrait{display:none;}}
+/* 标题立绘（Q版设定 + 立绘） */
+#overlay{padding-right:320px;}
+#titlePortrait{position:absolute;right:22px;bottom:0;height:86%;max-height:640px;width:auto;object-fit:contain;opacity:.96;pointer-events:none;border-radius:18px;box-shadow:-30px 0 50px 22px rgba(8,10,22,.85),0 0 0 1px rgba(124,242,200,.28);}
+@media (max-width: 900px){#overlay{padding-right:0;}#titlePortrait{display:none;}}

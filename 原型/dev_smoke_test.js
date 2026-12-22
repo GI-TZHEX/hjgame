@@ -1,7 +1,7 @@
-'use strict';
+﻿'use strict';
 const fs = require('fs');
 const vm = require('vm');
-const code = fs.readFileSync('E:/projects/games/原型/game.js', 'utf8');
+const code = fs.readFileSync('E:/projects/games/原型/data.js', 'utf8') + '\n' + fs.readFileSync('E:/projects/games/原型/game.js', 'utf8');
 const noop = () => {};
 function makeCtx() {
   const grad = { addColorStop: noop };
@@ -798,3 +798,11 @@ g.chooseAffix(0);
 if (typeof g.sfx !== 'function') { console.error('FAIL: sfx missing'); process.exit(1); }
 g.sfx('shoot');
 console.log('AFFIX_TIME_OK fastGood=' + goodFast + ' slowGood=' + goodSlow);
+
+// 元素反应（复合石 1+1>2，飘字提示）
+g.reset(); const re = g.makeEnemy('chaser', 300, 340, null); re.hp = 9999; re.maxHp = 9999; g.enemies = [re];
+const shockedStone = { id: 'shocked', r: 2, parts: ['thunder', 'water'] };
+let seenReact = false;
+for (let i = 0; i < 25 && !seenReact; i++) { g.floaters = []; g.applyStoneEffects(re, shockedStone, 30); seenReact = g.floaters.some(fl => fl.text === '感电！'); }
+if (!seenReact) { console.error('FAIL: element reaction'); process.exit(1); }
+console.log('REACTION_OK');

@@ -333,7 +333,7 @@ console.log('EXTRACT_CHOICE_OK pts=' + g.runStability);
 // 击杀爆炸递归回归（BUG-007 左脚踩右脚）
 g.reset();
 g.enemies = [];      // 清掉房间小怪，只测爆炸链本身
-g.player.converges.push({ fx: { killExplode: 30 } });
+g.player.converges.push({ fx: { killExplode: 50 } });
 const k1 = g.makeEnemy('chaser', 300, 340, null);
 const k2 = g.makeEnemy('chaser', 330, 340, null);
 g.enemies.push(k1, k2);
@@ -361,7 +361,7 @@ g.reset();
 g.roomIdx = 10;
 g.spawnRoom();
 const boss2 = g.enemies.find(e => e.type === 'boss');
-if (!boss2 || boss2.maxHp > 201 || boss2.maxHp >= 400) { console.error('FAIL: firstBossExecute hp=' + (boss2 ? boss2.maxHp : 'none')); process.exit(1); }
+if (!boss2 || boss2.maxHp > 401 || boss2.maxHp >= 800) { console.error('FAIL: firstBossExecute hp=' + (boss2 ? boss2.maxHp : 'none')); process.exit(1); }
 console.log('BOSS_EXEC_OK hp=' + boss2.hp + '/' + boss2.maxHp);
 g.player.hp = 10;
 g.hurtPlayer(50);

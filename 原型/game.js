@@ -29,7 +29,7 @@ const CFG = {
     { name: '撤离点', extract: true },
   ],
   enemies: {
-    chaser:  { r: 12, hp: 30, speed: 132, dmg: 8,  color: '#e05b4a', name: '暴徒' },
+    chaser:  { r: 12, hp: 36, speed: 150, dmg: 10,  color: '#e05b4a', name: '暴徒' },
     shooter: { r: 12, hp: 50, speed: 92,  dmg: 8,  color: '#4a7fe0', name: '士兵',
                fireCd: 1.7, bulletSpeed: 260, keep: [260, 380] },
     mage:    { r: 13, hp: 60, speed: 60,  dmg: 8,  color: '#9b5be0', name: '术士',
@@ -37,7 +37,7 @@ const CFG = {
     tank:    { r: 18, hp: 130, speed: 58, dmg: 14, color: '#8a7a5a', name: '重装' },
     assassin:{ r: 11, hp: 38,  speed: 170, dmg: 12, color: '#d05be0', name: '杀手',
                dashCd: 2.6 },
-    enchanter:{ r: 15, hp: 300, speed: 150, dmg: 12, color: '#f2d47c', name: '附魔怪' },
+    enchanter:{ r: 15, hp: 600, speed: 150, dmg: 12, color: '#f2d47c', name: '附魔怪' },
     add:     { r: 7,  hp: 12, speed: 175, dmg: 5,  color: '#c77be8', name: '使魔' },
   },
   refreshCost: 20,        // 祭坛刷新消耗能量
@@ -110,14 +110,14 @@ const CFG = {
   weaponDrop: 0.08,   // 敌人掉武器概率（与技能石/治疗互斥；每房间最多 1 把）
   stoneDrop: 0.06,    // 敌人掉技能石概率
   weapons: {
-    pistol:  { name: '手枪',   interval: 0.13, speed: 760, dmg: 12, spread: 0.05, r: 4 },
-    smg:     { name: '冲锋枪', interval: 0.07, speed: 820, dmg: 7,  spread: 0.05, r: 3 },
-    shotgun: { name: '散弹枪', interval: 0.7,  speed: 700, dmg: 9,  spread: 0.05, r: 4, pellets: 5 },
-    sniper:  { name: '狙击枪', interval: 1.1,  speed: 1400, dmg: 45, spread: 0.01, r: 3, pierce: 2, charge: true, chargeTime: 0.9 },
-    staff:   { name: '法杖',   interval: 0.4,  speed: 480, dmg: 18, spread: 0.02, r: 6, homing: true, charge: true, chargeTime: 0.3 },
-    grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 25, spread: 0.02, r: 5, explode: 25, charge: true, chargeTime: 1.0 },
-    hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 30, charge: true, chargeTime: 0.5 },
-    blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 16, charge: true, chargeTime: 0.25 },
+    pistol:  { name: '手枪',   interval: 0.13, speed: 760, dmg: 11, spread: 0.05, r: 4 },
+    smg:     { name: '冲锋枪', interval: 0.07, speed: 820, dmg: 6,  spread: 0.05, r: 3 },
+    shotgun: { name: '散弹枪', interval: 0.7,  speed: 700, dmg: 14, spread: 0.05, r: 4, pellets: 5 },
+    sniper:  { name: '狙击枪', interval: 1.1,  speed: 1400, dmg: 58, spread: 0.01, r: 3, pierce: 2, charge: true, chargeTime: 0.9 },
+    staff:   { name: '法杖',   interval: 0.4,  speed: 480, dmg: 22, spread: 0.02, r: 6, homing: true, charge: true, chargeTime: 0.3 },
+    grenade: { name: '榴弹枪', interval: 0.9,  speed: 600, dmg: 30, spread: 0.02, r: 5, explode: 25, charge: true, chargeTime: 1.0 },
+    hammer:  { name: '锤',     melee: true, cd: 0.55, range: 80, arc: 1.9, dmg: 34, charge: true, chargeTime: 0.5 },
+    blade:   { name: '短刀',   melee: true, cd: 0.28, range: 55, arc: 1.4, dmg: 18, charge: true, chargeTime: 0.25 },
     sword:   { name: '长剑',   melee: true, cd: 0.45, range: 95, arc: 2.4, dmg: 22 },
     nailgun: { name: '钉枪',   interval: 0.09, speed: 900, dmg: 5, spread: 0.06, r: 2, pierce: 1 },
     crossbow:{ name: '十字弩', interval: 0.8,  speed: 1100, dmg: 40, spread: 0.01, r: 3, pierce: 2 },
@@ -252,8 +252,8 @@ const CFG = {
     { id: 'af9', name: '易伤', good: true, desc: '敌人受到伤害 +25%', fx: { takeDmgMul: 1.25 } },
     { id: 'af10', name: '失准', good: true, desc: '远程敌人开火更慢', fx: { fireCdMul: 1.6 } },
   ],
-  elite: { r: 22, hp: 200, speed: 115, dmg: 15, color: '#ff6b5e', name: '重装精英' },
-  boss:  { r: 24, hp: 400, speed: 130, dmg: 12, color: '#7cf2c8', name: '投影·你', fireCd: 1.1, bulletSpeed: 300, dashCd: 4 },
+  elite: { r: 22, hp: 320, speed: 115, dmg: 15, color: '#ff6b5e', name: '重装精英' },
+  boss:  { r: 24, hp: 800, speed: 130, dmg: 12, color: '#7cf2c8', name: '投影·你', fireCd: 0.85, bulletSpeed: 340, dashCd: 4 },
   talents: [
     // 分支 A · 火力线
     { id: 'a1', name: '强化弹', branch: 0, layer: 1, desc: '伤害 +8%', fx: { dmg: 0.08 } },
@@ -621,6 +621,7 @@ class Game {
     this.fade = 1; this.fadeMode = 'in';
     this.frenzyT = 0;
     this.toastT = 0; this.toastMsg = '';
+    this.streak = 0; this.streakT = 0; this.barkT = 0; this.barkMsg = '';
     this.altar = null; this.altarOptions = [];
     const panel = document.getElementById('altarPanel');
     if (panel) panel.style.display = 'none';
@@ -1082,6 +1083,7 @@ class Game {
     if (this.state !== 'playing') return;
     this.revealT = 1.5;
     p.atkAnim = 0.16;
+    if (wp === CFG.weapons.railgun && cf >= 1) this.bark('电磁炮 · 全功率！');
     const mul = 1 + cf * 1.5;
     if (!wp || wp.melee) {
       if (wp) this.tryMelee(p.weapon, mul); else this.tryUnarmed(mul);
@@ -1986,6 +1988,12 @@ class Game {
     if (this.killDists.length > 20) this.killDists.shift();
     this.addUltCharge(8);
     this.kills++;
+    this.streakT = 2.5;
+    this.streak = (this.streak || 0) + 1;
+    if (this.streak === 3) this.bark('三连！');
+    else if (this.streak === 5) this.bark('五连绝世！');
+    else if (this.streak === 8) this.bark('八连超凡！');
+    else if (this.streak >= 10) this.bark('十连·超神！');
     const d = this.derived();
     const p = this.player;
     p.energy += CFG.energyOnKill * (1 + (d.energyGain || 0));
@@ -2113,6 +2121,9 @@ class Game {
       if (this.fade <= 0) this.fadeMode = null;
     }
     if (this.clearBanner > 0) this.clearBanner -= dt;
+    this.barkT = Math.max(0, (this.barkT || 0) - dt);
+    this.streakT = Math.max(0, (this.streakT || 0) - dt);
+    if (this.streakT <= 0) this.streak = 0;
   }
 
   updatePlayer(dt) {
@@ -2210,8 +2221,8 @@ class Game {
       this.roomTimer += dt;
       const t = this.roomTimer;
       let st = 0;
-      if (t >= 45) st += 1 + Math.floor((t - 45) / 5);
-      if (t >= 75) st += 2 * (1 + Math.floor((t - 75) / 5));
+      if (t >= 30) st += 1 + Math.floor((t - 30) / 5);
+      if (t >= 60) st += 2 * (1 + Math.floor((t - 60) / 5));
       const prevC = this.corruption;
       this.corruption = Math.min(10, st);
       if (this.corruption > prevC) this.toast('侵蚀 ' + this.corruption + ' 层：每秒受到 ' + this.corruption + ' 点伤害');
@@ -2584,6 +2595,7 @@ class Game {
       if (b.homing && this.enemies.length) {
         let best = null, bd = Infinity;
         for (const e of this.enemies) {
+          if (e === b.lastHit) continue;
           const dd = dist2(b.x, b.y, e.x, e.y);
           if (dd < bd) { bd = dd; best = e; }
         }
@@ -2834,6 +2846,12 @@ class Game {
       c.textAlign = 'center';
       c.fillText('房间肃清 · 走右侧发光门', CFG.W / 2, CFG.H / 2 - 60);
     }
+    if (this.barkT > 0) {
+      c.globalAlpha = Math.min(1, this.barkT);
+      c.fillStyle = '#ffd27c'; c.font = 'bold 34px "Microsoft YaHei"'; c.textAlign = 'center';
+      c.fillText(this.barkMsg, CFG.W / 2, 150);
+      c.globalAlpha = 1;
+    }
     if (this.toastT > 0) {
       c.fillStyle = 'rgba(232,236,255,' + Math.min(1, this.toastT) + ')';
       c.font = 'bold 18px "Microsoft YaHei"';
@@ -2895,6 +2913,7 @@ class Game {
   }
 
   /* ---------- 大招系统（充能 / 武断·技巧 / 强化三选一 / F 释放） ---------- */
+  bark(msg) { this.barkMsg = msg; this.barkT = 1.6; }
   addUltCharge(v) {
     if (this.state !== 'playing' || this.ultReady || this.ultCasting) return;
     this.ultCharge = Math.min(100, (this.ultCharge || 0) + v);
@@ -3565,6 +3584,16 @@ class Game {
       c.strokeStyle = '#7cf2c8'; c.lineWidth = 1.5; c.stroke();
       c.fillStyle = '#7cf2c8'; c.font = 'bold 12px "Microsoft YaHei"'; c.textAlign = 'center';
       c.fillText('潜行中', p.x, p.y - pr - 28);
+    }
+    // 蓄力环
+    if (p.charging) {
+      const cw = (p.weapon && CFG.weapons[p.weapon]) ? CFG.weapons[p.weapon] : CFG.unarmed;
+      const ctf = cw.chargeTime || 1.5;
+      const cf = Math.min(1, (p.chargeT || 0) / ctf);
+      c.strokeStyle = 'rgba(255,210,124,0.3)'; c.lineWidth = 4;
+      c.beginPath(); c.arc(p.x, p.y, pr + 18, 0, TAU); c.stroke();
+      c.strokeStyle = cf >= 1 ? '#fff2b0' : '#ffd27c'; c.lineWidth = 4;
+      c.beginPath(); c.arc(p.x, p.y, pr + 18, -Math.PI / 2, -Math.PI / 2 + TAU * cf); c.stroke();
     }
     // 冲刺冷却圈
     if (p.dashCd > 0) {

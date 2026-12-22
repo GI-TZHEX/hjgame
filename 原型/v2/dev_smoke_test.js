@@ -249,4 +249,16 @@ must(g.st.crit >= 0.35, 'swallow crit ' + g.st.crit);
 g.player.up.arc = 1; g.player.up.bounce = 1; g.recalcFusions(false);
 must(g.fusions.stormchain === true, 'stormchain on');
 console.log('DEEP_FUSION_OK');
+// ---------- 一拳超人：满配崩拳满蓄必暴击可一拳带走精英 ----------
+g.startRun('fist'); g.spawns = []; g.enemies = [];
+{
+  const p = g.player;
+  p.wlv = 5; p.up = { power: 3, boil: 2, bloodrage: 1, glass: 1, crit: 3, backwater: 1 };
+  g.recalcFusions(false); p.bloodrageT = 4; p.hp = 20; p.critReady = true; g.calc();
+  const el = g.spawnEnemy('elite', p.x + 50, p.y);
+  g.mouse.x = p.x + 100; g.mouse.y = p.y; g.updatePlayer(0.001);
+  const before = el.hp; g.releaseHeavy(1);
+  must(el.dead === true, 'one punch elite');
+  console.log('ONE_PUNCH_OK dmg=' + Math.round(before - el.hp));
+}
 console.log('ALL_V2_OK');

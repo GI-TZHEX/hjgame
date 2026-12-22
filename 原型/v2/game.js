@@ -27,7 +27,7 @@
       this.ui = {
         screen: $('screen'), hpBox: $('hpBox'), hpFill: $('hpFill'), hpGhost: $('hpGhost'), hpNum: $('hpNum'),
         threads: $('threads'), waveNum: $('waveNum'), waveName: $('waveName'), enBox: $('enBox'), enFill: $('enFill'), enNum: $('enNum'),
-        bossBox: $('bossBox'), bossName: $('bossName'), bossFill: $('bossFill'), bossPct: $('bossPct'), hud: $('hud'),
+        bossBox: $('bossBox'), bossName: $('bossName'), bossFill: $('bossFill'), bossPct: $('bossPct'), hud: $('hud'), build: $('buildBar'),
       };
       this.loadAssets();
       this.bindInput();
@@ -134,6 +134,7 @@
       this.state = 'title';
       this.paused = false;
       if (this.ui.hud) this.ui.hud.style.display = 'none';
+      if (this.ui.build) this.ui.build.style.display = 'none';
       this.player = null;
       const sc = this.ui.screen; if (!sc) return;
       this.menuWeapon = this.menuWeapon || 'fist';
@@ -192,6 +193,7 @@
       this.calc();
       this.state = 'play';
       if (this.ui.hud) this.ui.hud.style.display = '';
+      if (this.ui.build) this.ui.build.style.display = 'flex';
       const sc = this.ui.screen;
       if (sc) { sc.classList.remove('show'); sc.innerHTML = ''; }
       this.startWave(0);
@@ -395,6 +397,7 @@
     afterChoice() {
       this.state = 'play';
       if (this.ui.hud) this.ui.hud.style.display = '';
+      if (this.ui.build) this.ui.build.style.display = 'flex';
       const sc = this.ui.screen;
       if (sc) { sc.classList.remove('show'); sc.innerHTML = ''; }
       if (this.waveIdx + 1 >= D.waves.length) { this.finish(true); return; }
@@ -1280,7 +1283,13 @@
       if (u.hpBox) u.hpBox.classList.toggle('edge', ratio < D.edgeFrac);
       if (u.threads) u.threads.textContent = p.threads > 0 ? '◆'.repeat(p.threads) : '—';
       if (u.waveNum) u.waveNum.textContent = '第 ' + (this.waveIdx + 1) + ' / ' + D.waves.length + ' 波';
-      if (u.waveName) u.waveName.textContent = (this.waveName || '') + (this.state === 'choice' ? ' · 已清除' : '');
+      if (u.waveName) u.waveName.textContent = (this.waveName || '') + (this.state === 'choice' ? ' · 已清除' : (this.state === 'play' && this.waveActive ? ' · 剩余 ' + (this.enemies.length + this.spawns.length) : ''));
+      if (u.build) {
+        let bh = '<span class="bchip w">' + D.weapons[this.wid].name + ' Lv.' + p.wlv + '</span>';
+        for (const id in p.up) { const def = this.upById[id]; if (def) bh += '<span class="bchip">' + def.name + (p.up[id] > 1 ? '×' + p.up[id] : '') + '</span>'; }
+        for (const fid in this.fusions) { const fd = D.fusions.find(x => x.id === fid); if (fd) bh += '<span class="bchip f">聚变·' + fd.name + '</span>'; }
+        u.build.innerHTML = bh;
+      }
       if (u.enFill) u.enFill.style.width = clamp(p.energy || 0, 0, 100) + '%';
       if (u.enNum) u.enNum.textContent = Math.floor(p.energy || 0) + '%';
       if (u.enBox) u.enBox.classList.toggle('full', (p.energy || 0) >= 100);

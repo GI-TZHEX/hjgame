@@ -179,7 +179,7 @@
       this.kills = 0; this.dealt = 0; this.time = 0; this.waveIdx = 0; this.waveActive = false; this.clearT = 0;
       this.fusions = {}; this.slowT = 0; this.hitStop = 0; this.shake = 0; this.flash = 0; this.hurtFlash = 0;
       this.bannerText = ''; this.bannerT = 0; this.bannerColor = '#7cf2c8';
-      this.victoryT = 0; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
+      this.victoryT = 0; this.won = false; this.choices = []; this.dodges = 0; this.grazes = 0; this.ults = 0;
       this.safe = null; this.collapseT = 0;
       this.waveName = D.waves[0].name;
       this.calc();
@@ -407,6 +407,7 @@
       p.dashX = dx; p.dashY = dy; p.dashT = D.player.dashTime; p.dodgeRewarded = false;
       p.dashCd = D.player.dashCd * (1 + (this.st.dashCd || 0));
       p.invulnT = Math.max(p.invulnT, D.player.iframe + (this.st.dashIframe || 0));
+      if (this.fusions && this.fusions.wind) p.windT = 1.5;
       for (let k = 0; k < 5; k++) this.parts.push({ x: p.x + rand(-6, 6), y: p.y + rand(-6, 6), vx: -dx * rand(30, 90), vy: -dy * rand(30, 90), life: 0.24, max: 0.24, color: '#7cf2c8', r: 2.4 });
       this.sfx('dash');
     }
@@ -639,7 +640,10 @@
       this.floats.push({ x: e.x + rand(-8, 8), y: e.y - e.r - 10, vy: -46, life: 0.55, max: 0.55, text: String(dmg) + (crit ? '!' : ''), color: crit ? '#ffd27c' : '#f2f5ff', size: crit ? 22 : 15 });
       if (!o.aoe) {
         this.hitStop = Math.max(this.hitStop, crit ? 0.045 : 0.016);
-        if (st.explode) this.aoe(e.x, e.y, 55, st.explode);
+        if (st.explode) {
+          this.aoe(e.x, e.y, 55, st.explode);
+          if (this.fusions && this.fusions.detonate) { for (const o of this.enemies) if (!o.dead && dist2(o.x, o.y, e.x, e.y) < 55 * 55) { o.burnT = Math.max(o.burnT || 0, 2); o.burnDps = Math.max(o.burnDps || 0, 4); } }
+        }
         if (st.burn) { e.burnT = Math.max(e.burnT || 0, 2); e.burnDps = Math.max(e.burnDps || 0, 4 * st.burn); }
         if (st.frost) {
           e.slowT = Math.max(e.slowT || 0, 1.4); e.slowF = Math.max(e.slowF || 0, 0.35);
@@ -660,7 +664,7 @@
       if (b.split && b.tier === 0) {
         for (let k = 0; k < 2; k++) {
           const a = rand(0, TAU);
-          const nb = this.spawnBullet({ x: b.x, y: b.y, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, r: 5, dmg: b.dmg * 0.5, tier: 1, split: 0, color: b.color, pierce: 0, bounce: (this.fusions && this.fusions.swarm) ? 2 : 0, homing: !!b.homing, explode: 0, burn: b.burn, frost: b.frost, arc: b.arc, life: 1.5, speed: 380 });
+          const nb = this.spawnBullet({ x: b.x, y: b.y, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, r: 5, dmg: b.dmg * 0.5, tier: 1, split: 0, color: b.color, pierce: 0, bounce: (this.fusions && this.fusions.swarm) ? 2 : 0, homing: !!(this.fusions && this.fusions.starfall && b.homing), explode: 0, burn: b.burn, frost: b.frost, arc: b.arc, life: 1.5, speed: 380 });
           nb.lastHit = e;
         }
       }
@@ -702,6 +706,7 @@
         this.banner('投影 · 消散', '#7cf2c8');
         this.flash = 0.8; this.shake = 16;
         this.ebullets.length = 0;
+        this.player.invulnT = Math.max(this.player.invulnT, 2.5);
         this.sfx('victory');
       } else this.sfx('kill');
     }
@@ -875,12 +880,16 @@
       const p = this.player;
       for (let i = this.ebullets.length - 1; i >= 0; i--) {
         const b = this.ebullets[i];
+        if (!b) continue;
         b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.t > 7 || b.x < A.x - 80 || b.x > A.x + A.w + 80 || b.y < A.y - 80 || b.y > A.y + A.h + 80) { this.ebullets.splice(i, 1); continue; }
         if (dist2(b.x, b.y, p.x, p.y) < (p.r + b.r) * (p.r + b.r)) {
           if (p.dashT > 0) continue;
           if (p.invulnT > 0) continue;
+          const prevLen = this.ebullets.length;
           this.hurt(b.dmg);
+          if (this.state !== 'play') return;
+          if (this.ebullets.length !== prevLen) break; // 命线清弹后数组被清空
           this.ebullets.splice(i, 1);
         }
       }
@@ -1248,7 +1257,7 @@
       if (u.hpGhost) u.hpGhost.style.width = (ratio * 100) + '%';
       if (u.hpNum) u.hpNum.textContent = Math.ceil(p.hp) + ' / ' + p.maxHp;
       if (u.hpBox) u.hpBox.classList.toggle('edge', ratio < D.edgeFrac);
-      if (u.threads) u.threads.textContent = '◆'.repeat(Math.max(0, p.threads)) + '◇'.repeat(Math.max(0, Math.max(0, p.threads) ? 0 : 1));
+      if (u.threads) u.threads.textContent = p.threads > 0 ? '◆'.repeat(p.threads) : '—';
       if (u.waveNum) u.waveNum.textContent = '第 ' + (this.waveIdx + 1) + ' / ' + D.waves.length + ' 波';
       if (u.waveName) u.waveName.textContent = (this.waveName || '') + (this.state === 'choice' ? ' · 已清除' : '');
       if (u.enFill) u.enFill.style.width = clamp(p.energy || 0, 0, 100) + '%';

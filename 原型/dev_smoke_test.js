@@ -763,3 +763,15 @@ g.update(0.01);
 if (g.state !== 'affix' || !g.affixOptions || g.affixOptions.length !== 3) { console.error('FAIL: affix after transition state=' + g.state); process.exit(1); }
 g.skipAffix();
 console.log('AFFIX_TRANSITION_OK');
+
+// ===== 大地图 + 镜头跟随 =====
+g.reset(); g.roomIdx = 1; g.spawnRoom();
+if (g.CFG.roomW !== 2400 || g.CFG.roomH !== 1360) { console.error('FAIL: big room size'); process.exit(1); }
+g.player.x = 1800; g.player.y = 1000; g.updateCamera();
+if (!(g.camX > 0 && g.camY > 0)) { console.error('FAIL: camera follow'); process.exit(1); }
+g.render();
+g.roomIdx = 0; g.spawnRoom();
+if (g.CFG.roomW !== 1200 || g.CFG.roomH !== 680) { console.error('FAIL: small room restore'); process.exit(1); }
+g.updateCamera();
+if (g.camX !== 0 || g.camY !== 0) { console.error('FAIL: small camera zero'); process.exit(1); }
+console.log('BIGMAP_CAMERA_OK');

@@ -153,3 +153,4 @@ Traceback (most recent call last):
     raise asyncio.TimeoutError from exc_val
 TimeoutError
 [ComfyUI-Manager] default cache updated: https://api.comfy.org/nodes
+[ComfyUI-Manager] All startup tasks have been completed.

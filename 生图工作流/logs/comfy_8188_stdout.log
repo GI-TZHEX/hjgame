@@ -66,4 +66,8 @@ FETCH ComfyRegistry Data: 225/235
 FETCH ComfyRegistry Data: 230/235
 FETCH ComfyRegistry Data: 235/235
 FETCH ComfyRegistry Data [DONE]
-FETCH DATA from: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json
+FETCH DATA from: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json[ComfyUI-Manager] Due to a network error, switching to local mode.
+=> custom-node-list.json
+=> Response payload is not completed: <ContentLengthError: 400, message='Not 
+enough data to satisfy content length header.'>
+FETCH DATA from: D:\工作\ComfyUI_windows_portable\ComfyUI\custom_nodes\ComfyUI-Manager\custom-node-list.json [DONE]

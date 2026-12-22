@@ -126,7 +126,7 @@ for (let run = 0; run < 120; run++) {
       if (st === 'paused') { g.togglePause(); continue; }
       if (st === 'gameover' || st === 'victory') break;
       if (st !== 'playing') { g.update(0.016); continue; }
-      if (g.roomState === 'clear') { g.player.x = 1175; g.player.y = 340; }
+      if (g.roomState === 'clear') { g.player.x = g.CFG.door.x - 20; g.player.y = (g.CFG.door.y0 + g.CFG.door.y1) / 2; }
       else if (g.enemies.length) { for (const e of g.enemies.slice()) g.damageEnemy(e, 9999, null); }
       g.update(0.016);
       if (steps % 40 === 0) { g.render(); g.updateHud(); }

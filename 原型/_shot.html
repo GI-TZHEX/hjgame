@@ -50,6 +50,15 @@ f.addEventListener('load', () => {
         g.roomIdx = 2;
         g.spawnRoom(false);
         g.openAltar();
+      } else if (mode === 'big') {
+        g.reset(); g.roomIdx = 1; g.spawnRoom(false); g.flushWave();
+        g.enemies = [g.makeEnemy('chaser', 1500, 800, null), g.makeEnemy('shooter', 1700, 1000, null), g.makeEnemy('tank', 1250, 500, null), g.makeEnemy('mage', 1900, 700, null)];
+        g.player.x = 1300; g.player.y = 760; g.player.weapon = 'railgun'; g.player.weapons = ['railgun', 'shotgun'];
+        g.player.stones = { railgun: { id: 'thunder', r: 3, parts: ['thunder'] } };
+        g.ultCharge = 88; g.ultStyle = 'bruiser'; g.ultEnh = { bsplit: 1 };
+        g.kills = 33; g.roomTimer = 19; g.roomTimer = 19; g.player.converges = [{ fx: { dmg: .2 } }];
+        g.updateCamera();
+        g.update = () => {}; g.fade = 0; g.fadeMode = null; g.render(); g.updateHud();
       } else if (mode === 'menu') {
         g.state = 'title';
       }

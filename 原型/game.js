@@ -333,6 +333,7 @@ const TAU = Math.PI * 2;
 class Game {
   constructor(canvas) {
     this.cv = canvas;
+    this.CFG = CFG;
     this.ctx = canvas.getContext('2d');
     this.state = 'title';          // title | playing | clear | transition | victory | gameover
     this.touch = { moveVec: { x: 0, y: 0 }, aimVec: { x: 1, y: 0 }, aiming: false, moveId: null, aimId: null, moveOx: 0, moveOy: 0, aimOx: 0, aimOy: 0 };
@@ -608,6 +609,7 @@ class Game {
     this.floaters = [];
     this.shake = 0;
     this.mines = [];
+    this.camX = 0; this.camY = 0;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
     this.waveIndex = 0; this.totalWaves = 0; this.waveT = 0; this.wavePlan = [];
     this.wavePending = null;
@@ -644,6 +646,12 @@ class Game {
     this.pickups = [];
     this.roomState = 'fight';
     const def = CFG.rooms[this.roomIdx];
+    const bigRoom = [1, 3, 6].includes(this.roomIdx);
+    CFG.roomW = bigRoom ? 2400 : 1200;
+    CFG.roomH = bigRoom ? 1360 : 680;
+    CFG.door.x = CFG.roomW - 10;
+    this.roomBig = bigRoom;
+    this.camX = 0; this.camY = 0;
     this.roomBg = (def.boss || def.altar) ? 'bg_zone2' : 'bg_zone1';
     this.player.x = 100; this.player.y = CFG.roomH / 2;
     this.chest = null;
@@ -801,17 +809,18 @@ class Game {
         spikes: [[400, 300, 120, 36]] },
     ];
     const tpl = templates[Math.floor(Math.random() * templates.length)];
-    for (const w of (tpl.walls || [])) t.walls.push({ x: w[0], y: w[1], w: w[2], h: w[3] });
+    const sc = CFG.roomW >= 2000 ? 2 : 1;
+    for (const w of (tpl.walls || [])) t.walls.push({ x: w[0] * sc, y: w[1] * sc, w: w[2] * sc, h: w[3] * sc });
     for (const cv of (tpl.covers || [])) {
       const kind = cv[4];
-      const cobj = { x: cv[0], y: cv[1], w: cv[2], h: cv[3], kind };
+      const cobj = { x: cv[0] * sc, y: cv[1] * sc, w: cv[2] * sc, h: cv[3] * sc, kind };
       if (kind === 'crate') { cobj.hp = 40; cobj.maxHp = 40; }
       else if (kind === 'barrel') { cobj.hp = 30; cobj.maxHp = 30; }
       t.covers.push(cobj);
     }
-    for (const b of (tpl.bushes || [])) t.bushes.push({ x: b[0], y: b[1], r: b[2] });
-    for (const pt of (tpl.pits || [])) t.pits.push({ x: pt[0], y: pt[1], w: pt[2], h: pt[3] });
-    for (const sp of (tpl.spikes || [])) t.spikes.push({ x: sp[0], y: sp[1], w: sp[2], h: sp[3] });
+    for (const b of (tpl.bushes || [])) t.bushes.push({ x: b[0] * sc, y: b[1] * sc, r: b[2] * sc });
+    for (const pt of (tpl.pits || [])) t.pits.push({ x: pt[0] * sc, y: pt[1] * sc, w: pt[2] * sc, h: pt[3] * sc });
+    for (const sp of (tpl.spikes || [])) t.spikes.push({ x: sp[0] * sc, y: sp[1] * sc, w: sp[2] * sc, h: sp[3] * sc });
     this.spawnRunes(t);
   }
   spawnRunes(t) {
@@ -1812,6 +1821,8 @@ class Game {
     this.pickups = [];
     this.roomState = 'fight';
     this.altar = null;
+    CFG.roomW = 1200; CFG.roomH = 680; CFG.door.x = 1190;
+    this.roomBig = false;
     this.player.x = 100; this.player.y = CFG.roomH / 2;
     this.revealT = 0; this.hidden = false; this.inBush = false;
     this.roomTimer = 0; this.corruption = 0; this.timerActive = false; this.roomCleared = false;
@@ -2082,8 +2093,15 @@ class Game {
   }
 
   /* ---------- 更新 ---------- */
+  updateCamera() {
+    const vw = CFG.W, vh = CFG.H / CFG.squash;
+    const maxX = Math.max(0, CFG.roomW - vw), maxY = Math.max(0, CFG.roomH - vh);
+    this.camX = clamp(this.player.x - vw / 2, 0, maxX);
+    this.camY = clamp(this.player.y - vh / 2, 0, maxY);
+  }
   update(dt) {
     this.time += dt;
+    this.updateCamera();
     this.frenzyT = Math.max(0, this.frenzyT - dt);
     this.toastT = Math.max(0, this.toastT - dt);
     for (let i = this.meleeFx.length - 1; i >= 0; i--) {
@@ -2826,6 +2844,7 @@ class Game {
     const s = CFG.squash;
     c.save();
     c.scale(1, s);
+    c.translate(-(this.camX || 0), -(this.camY || 0));
     this.renderWorld(c, s);
     c.restore();
     // 伤害数字（屏幕空间绘制，避免被压扁）
@@ -2835,7 +2854,7 @@ class Game {
       c.font = 'bold ' + f.size + 'px "Microsoft YaHei"';
       c.textAlign = 'center';
       c.fillStyle = f.color;
-      c.fillText(f.text, f.x, f.y * s);
+      c.fillText(f.text, f.x - (this.camX || 0), (f.y - (this.camY || 0)) * s);
     }
     c.globalAlpha = 1;
     // 暗角
@@ -3113,16 +3132,18 @@ class Game {
 
   /* ---------- 地形 / 2D 模型绘制 ---------- */
   floorCache() {
-    if (this._floorCv !== undefined) return this._floorCv;
+    const key = CFG.roomW + 'x' + CFG.roomH;
+    this._floorCvs = this._floorCvs || {};
+    if (this._floorCvs[key] !== undefined) return this._floorCvs[key];
     try {
       const cv = document.createElement('canvas');
       cv.width = CFG.roomW; cv.height = CFG.roomH;
       const fc = cv.getContext('2d');
       const T = 40;
       for (let j = 0; j < CFG.roomH / T; j++) for (let i = 0; i < CFG.roomW / T; i++) this.floorTile(fc, i * T, j * T, T, i, j);
-      this._floorCv = cv;
-    } catch (e) { this._floorCv = null; }
-    return this._floorCv;
+      this._floorCvs[key] = cv;
+    } catch (e) { this._floorCvs[key] = null; }
+    return this._floorCvs[key];
   }
   floorTile(c, x, y, T, i, j) {
     const h = hash2(i, j);

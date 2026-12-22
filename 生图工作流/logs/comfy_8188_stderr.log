@@ -152,3 +152,4 @@ Traceback (most recent call last):
   File "D:\工作\ComfyUI_windows_portable\python_embeded\Lib\site-packages\aiohttp\helpers.py", line 713, in __exit__
     raise asyncio.TimeoutError from exc_val
 TimeoutError
+[ComfyUI-Manager] default cache updated: https://api.comfy.org/nodes

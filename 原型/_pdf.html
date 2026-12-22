@@ -1,0 +1,95 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>汇界 · 1小时冲刺改进一图</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1600px;height:auto;background:#0b0e1c;color:#e8ecff;font-family:"Microsoft YaHei","Segoe UI",sans-serif;overflow:hidden}
+.wrap{width:1600px;height:auto;padding:34px 40px 26px;display:flex;flex-direction:column;gap:16px;
+ background:radial-gradient(1200px 500px at 20% 0%,rgba(124,242,200,.10),transparent),radial-gradient(1000px 500px at 100% 0%,rgba(224,161,74,.09),transparent),#0b0e1c}
+header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid #2a3160;padding-bottom:12px}
+.kicker{font-size:18px;color:#e0a14a;letter-spacing:4px}
+h1{font-size:52px;color:#7cf2c8;letter-spacing:3px;line-height:1.12}
+.sub{font-size:18px;color:#8f94c0;text-align:right;line-height:1.5}
+.shots{display:flex;gap:14px}
+figure{flex:1;background:#10132a;border:1px solid #2a3160;border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:276px;object-fit:cover}
+figcaption{font-size:15px;color:#aeb4dc;padding:6px 10px;line-height:1.3}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.chip{padding:8px 16px;border-radius:20px;border:1px solid #3a4380;background:#151a36;font-size:17px;color:#c9cdf2}
+.chip b{color:#7cf2c8;font-size:20px;margin-right:4px}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{display:flex;flex-direction:column;gap:16px}
+section{background:#10132a;border:1px solid #232a52;border-radius:12px;padding:14px 18px}
+h2{font-size:22px;margin-bottom:6px;color:#e0a14a;letter-spacing:1px}
+.green h2{color:#7cf2c8}.pink h2{color:#e08ad8}
+ul{list-style:none}
+li{font-size:16.5px;line-height:1.52;color:#c9cdf2;padding-left:16px;position:relative;margin:2px 0}
+li:before{content:'';position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:3px;background:#4a5490}
+li b{color:#e8ecff}
+.hl{color:#ffd27c}
+footer{display:flex;justify-content:space-between;font-size:15px;color:#8f94c0;border-top:1px solid #2a3160;padding-top:8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:5px;font-size:14px;margin-right:6px;background:#1e2240;border:1px solid #3a4380;color:#c9cdf2}
+</style></head>
+<body><div class="wrap">
+<header>
+  <div><div class="kicker">汇界 THE INTERCEPT · 1 小时团队冲刺</div><h1>V0.24 – V0.26 改进一图</h1></div>
+  <div class="sub">2D Roguelite 原型 · 2026-12-23<br>团队：lead · 美工(ComfyUI) · 策划 · 测试</div>
+</header>
+<div class="shots">
+  <figure><img src="_shots/menu.png"><figcaption>① 主菜单 · ComfyUI 背景 + 「开始游戏→普通/无尽」</figcaption></figure>
+  <figure><img src="_shots/battle.png"><figcaption>② 战斗 · 电磁炮×雷链技能石 · 蓄力环 · 符文机关箱 1/2/3</figcaption></figure>
+  <figure><img src="_shots/boss.png"><figcaption>③ Boss 房「投影·你」· 大招 100% 就绪(F)</figcaption></figure>
+</div>
+<div class="stats">
+  <div class="chip"><b>19</b>把武器</div>
+  <div class="chip"><b>32</b>套大招</div>
+  <div class="chip"><b>20</b>条大招强化</div>
+  <div class="chip"><b>5</b>档技能石稀有度</div>
+  <div class="chip"><b>10</b>种复合技能石</div>
+  <div class="chip"><b>60</b>项测试全绿</div>
+  <div class="chip"><b>11</b>张 AI 美术</div>
+</div>
+<div class="cols">
+ <div class="col">
+  <section class="pink"><h2>🎨 美术（ComfyUI · NoobAI-XL）</h2><ul>
+   <li>8 张 <b>512² 透明角色立绘</b>：主角 / 暴徒 / 士兵 / 术士 / 刺客 / 重装 / Boss / 附魔怪</li>
+   <li>3 张背景：<b>主菜单城市</b> + 街区 / 圣堂（按房间主题叠加）</li>
+   <li>角色立绘替代矢量小人（加载失败自动回退）；主菜单换背景</li>
+   <li><b>攻击动作</b>：玩家前冲+放大，敌人出手放大；<b>金色蓄力环</b>（满蓄高亮）</li>
+  </ul></section>
+  <section><h2>⚔ 战斗系统新增</h2><ul>
+   <li><b>蓄力</b>（9 把）：狙击 / 法杖 / 榴弹 / 锤 / 短刀 / 战斧 / 长弓 / 电磁炮 / 空手 —— 长按减速，松手 1→2.5× 伤害</li>
+   <li><b>+11 把新武器</b>：长剑 · 钉枪 · 十字弩 · 烈焰战斧 · 蓄能长弓 · <b>电磁炮</b> · 撞击盾（冲刺撞伤）· 地雷匣 · 风压炮（推人）· 回旋刃（回旋）· 钩索枪（拉近）</li>
+   <li>所有武器都有<b>独立大招</b>：8 武器×4 元素 32 套 + 新武器各自的绝招</li>
+   <li>技能石：<b>4 档稀有度</b> + 同种升阶 + <b>10 种复合石</b>（水+火=黑曜）</li>
+  </ul></section>
+  <section><h2>🏆 彩蛋 / 播报</h2><ul>
+   <li>连杀大字：<b>三连！/ 五连绝世！/ 八连超凡！/ 十连·超神！</b></li>
+   <li>满蓄电磁炮喊「<b>电磁炮 · 全功率！</b>」</li>
+   <li>隐藏门宝库 · 机关符文箱 1→2→3 · 重铸房重随强化 · 附魔怪限时抢石</li>
+  </ul></section>
+ </div>
+ <div class="col">
+  <section class="green"><h2>🐞 漏洞修复（测试/策划审阅）</h2><ul>
+   <li><b>房间词条永不触发</b> → transition 中 state 未置 playing 已修</li>
+   <li><b>大招说明被覆盖</b>（ultDesc 双定义合表）；<b>大招子弹再充能循环</b></li>
+   <li><b>升级/大招三选一吞掉清房武器奖励</b>；<b>换武器蓄力残留</b>；蓄力可连点无冷却</li>
+   <li><b>房间选择可回退/跳关</b> → 只向前 1~3 间；撞击盾左键无效、回旋刃不回旋</li>
+   <li><b>附魔怪奖励倒挂</b>：击杀按最高档，逃跑按剩余血量（HP 600 · 限时 30s）</li>
+   <li>空手技能石暂存 · 无尽 HUD · 追踪弹重复 · 蓄力冷却吃射速</li>
+  </ul></section>
+  <section><h2>📊 数值重排</h2><ul>
+   <li>旧 8 武器 DPS 重排：手枪 11 / 冲锋 6 / 散弹 14 / 狙击 58 / 法杖 22 / 榴弹 30 / 锤 34 / 短刀 18</li>
+   <li>敌人：暴徒 36 血 · 精英 320 血 · <b>Boss 800 血</b>（0.85s 射速）· 附魔怪 600</li>
+   <li><b>侵蚀提前</b>：30s 起每 5s +1 层，60s 起每 5s +2 层（此前 45/75）</li>
+   <li>新武器补强：长弓 30 · 十字弩 40 · 撞击盾 22 · 风压炮 14 · 钩索 22 · 回旋刃 24</li>
+  </ul></section>
+  <section><h2>📦 交付</h2><ul>
+   <li>冒烟测试 <b>60 OK</b>（连跑 3 次）；node --check 通过；60 项含新功能回归</li>
+   <li>备份：<span class="hl">备份/V0.23_before_1h_20261223_0113</span>；审计记录 V0.20→V0.26</li>
+   <li>GitHub：<b>7bbf2cc</b>（V0.26 已 push）· 试玩 http://192.168.1.162:8765</li>
+   <li>QA 报告 `QA_report.md` · 策划审阅 `12-冲刺策划审阅.md` · 素材 `assets/`</li>
+  </ul></section>
+ </div>
+</div>
+<footer><span>汇界 The Intercept · 2D 原型 · 1 小时团队冲刺（lead / art / design / qa）</span><span>V0.24 → V0.26 · 2026-12-23</span></footer>
+</div></body></html>

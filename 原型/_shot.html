@@ -1,0 +1,60 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>shot helper</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}iframe{border:0;width:1280px;height:720px;display:block}</style>
+</head>
+<body>
+<iframe id="f" src="index.html"></iframe>
+<script>
+const f = document.getElementById('f');
+const mode = new URLSearchParams(location.search).get('mode') || 'battle';
+f.addEventListener('load', () => {
+  const w = f.contentWindow;
+  setTimeout(() => {
+    try {
+      const g = w.__game;
+      if (!g) return;
+      if (mode === 'battle') {
+        g.reset();
+        g.roomIdx = 3;
+        g.spawnRoom(false);
+        g.flushWave();
+        g.enemies = [g.makeEnemy('chaser', 820, 250, null), g.makeEnemy('shooter', 950, 430, null), g.makeEnemy('mage', 1040, 250, null), g.makeEnemy('tank', 760, 480, null), g.makeEnemy('assassin', 640, 180, null)];
+        g.player.x = 520; g.player.y = 370;
+        g.player.weapon = 'railgun'; g.player.weapons = ['railgun', 'shotgun'];
+        g.player.stones = { railgun: { id: 'thunder', r: 3, parts: ['thunder'] }, shotgun: { id: 'fire', r: 2, parts: ['fire'] } };
+        g.ultCharge = 72; g.ultStyle = 'bruiser'; g.ultEnh = { bsplit: 1 };
+        g.player.converges = [{ name: '疾射', fx: { fireRate: .2 } }, { name: '弹幕', fx: { shots: 1 } }];
+        g.player.hp = 82; g.player.maxHp = 100; g.kills = 23; g.roomTimer = 27;
+        g.player.face = 0.12;
+        for (let i = 0; i < 4; i++) g.bullets.push({ x: 600 + i * 36, y: 360 + i * 4, vx: 1000, vy: 0, r: 5, dmg: 20, t: 0, pierce: 1, lastHit: null, bounce: 0, color: '#8fe8ff' });
+        g.toastMsg = '已装备：电磁炮 × 雷链·技能石'; g.toastT = 3;
+        g.update = () => {}; g.fade = 0; g.fadeMode = null;
+        g.render(); g.updateHud();;
+        g.render(); g.updateHud();
+      } else if (mode === 'boss') {
+        g.reset();
+        g.roomIdx = 10;
+        g.spawnRoom(false);
+        g.player.x = 600; g.player.y = 400;
+        g.player.weapon = 'sniper'; g.player.weapons = ['sniper', 'blade'];
+        g.player.stones = { sniper: { id: 'frost', r: 2, parts: ['frost'] } };
+        g.ultCharge = 100; g.ultReady = true; g.ultStyle = 'finesse';
+        g.player.converges = [{ fx: { dmg: .2 } }];
+        g.kills = 41; g.roomTimer = 12;
+        g.player.face = 0.05;
+        g.update = () => {}; g.fade = 0; g.fadeMode = null;
+        g.render(); g.updateHud();;
+        g.render(); g.updateHud();
+      } else if (mode === 'altar') {
+        g.reset();
+        g.roomIdx = 2;
+        g.spawnRoom(false);
+        g.openAltar();
+      } else if (mode === 'menu') {
+        g.state = 'title';
+      }
+    } catch (e) { document.title = 'ERR ' + e.message; }
+  }, 600);
+});
+</script>
+</body></html>

@@ -3187,7 +3187,7 @@ class Game {
     // 背景主题图（ComfyUI 生成，低透明度叠加）
     const bgA = (typeof ASSETS !== 'undefined') ? ASSETS[this.roomBg || 'bg_zone1'] : null;
     if (bgA && bgA.complete && bgA.naturalWidth) {
-      c.save(); c.globalAlpha = 0.32; c.drawImage(bgA, 0, 0, CFG.roomW, CFG.roomH); c.restore();
+      c.save(); c.globalAlpha = 0.22; c.drawImage(bgA, 0, 0, CFG.roomW, CFG.roomH); c.restore();
     }
     // 地形：草丛 / 掩体 / 墙块 / 深渊 / 尖刺
     for (const b of this.terrain.bushes) this.drawBush(c, b.x, b.y, b.r);
@@ -3432,7 +3432,7 @@ class Game {
     const artImg = (typeof ASSETS !== 'undefined') ? ASSETS[artKey] : null;
     if (artImg && artImg.complete && artImg.naturalWidth) {
       const ak = e.atkAnim > 0 ? Math.min(1, e.atkAnim / 0.15) : 0;
-      const size = e.r * 4.6 * (1 + ak * 0.14);
+      const size = e.r * 5.4 * (1 + ak * 0.14);
       c.save();
       if (e.hurtT > 0) c.globalAlpha = 0.65;
       c.drawImage(artImg, e.x - size / 2, e.y - size * 0.6, size, size);
@@ -3541,7 +3541,7 @@ class Game {
     const heroImg = (typeof ASSETS !== 'undefined') ? ASSETS.hero : null;
     if (heroImg && heroImg.complete && heroImg.naturalWidth) {
       const aa = p.atkAnim > 0 ? Math.min(1, p.atkAnim / 0.12) : 0;
-      const hsize = pr * 4.4 * (1 + aa * 0.12);
+      const hsize = pr * 5.0 * (1 + aa * 0.12);
       const hx = p.x - hsize / 2 + fx * aa * 5;
       c.drawImage(heroImg, hx, p.y - hsize * 0.58, hsize, hsize);
     } else {

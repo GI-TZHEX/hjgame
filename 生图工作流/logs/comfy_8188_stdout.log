@@ -55,3 +55,15 @@ FETCH ComfyRegistry Data: 170/235
 FETCH ComfyRegistry Data: 175/235
 FETCH ComfyRegistry Data: 180/235
 FETCH ComfyRegistry Data: 185/235
+FETCH ComfyRegistry Data: 190/235
+FETCH ComfyRegistry Data: 195/235
+FETCH ComfyRegistry Data: 200/235
+FETCH ComfyRegistry Data: 205/235
+FETCH ComfyRegistry Data: 210/235
+FETCH ComfyRegistry Data: 215/235
+FETCH ComfyRegistry Data: 220/235
+FETCH ComfyRegistry Data: 225/235
+FETCH ComfyRegistry Data: 230/235
+FETCH ComfyRegistry Data: 235/235
+FETCH ComfyRegistry Data [DONE]
+FETCH DATA from: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json
